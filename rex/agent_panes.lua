@@ -155,6 +155,29 @@ local function split_plain_shell(ctx, dir, anchor_id, cwd)
   }
 end
 
+-- Format an argv list into a shell command line for `initial_input`.
+-- Safe tokens stay unquoted; anything with whitespace or metacharacters is
+-- single-quoted. A leading space is harmless in bash/zsh/fish and avoids
+-- shell history clutter when HIST_IGNORE_SPACE / ignorespace is enabled.
+local function quote_shell_arg(arg)
+  local s = tostring(arg or "")
+  if s ~= "" and s:match("^[A-Za-z0-9_@%%+=:,./-]+$") ~= nil then
+    return s
+  end
+  return "'" .. s:gsub("'", "'\\''") .. "'"
+end
+
+local function format_initial_input(argv)
+  if type(argv) ~= "table" or #argv == 0 then
+    return nil
+  end
+  local parts = {}
+  for i = 1, #argv do
+    parts[i] = quote_shell_arg(argv[i])
+  end
+  return " " .. table.concat(parts, " ") .. "\r"
+end
+
 local function run_smart_split(ctx, args)
   local dir = normalize_direction(args and args.direction)
   local anchor_id = resolve_anchor_block_id(ctx)
@@ -167,9 +190,16 @@ local function run_smart_split(ctx, args)
     return split_plain_shell(ctx, dir, anchor_id, info and info.cwd or nil)
   end
 
+  -- Start a real interactive login shell and launch the agent via
+  -- `initial_input` so exiting the agent (Ctrl+C, /quit, /exit) drops back to
+  -- the shell prompt in the same cwd instead of closing the pane.
+  local initial_input = format_initial_input(info.command)
+  if initial_input == nil then
+    return split_plain_shell(ctx, dir, anchor_id, info.cwd)
+  end
+
   local options = {
-    command = info.command,
-    interactive = true,
+    initial_input = initial_input,
   }
   if type(info.cwd) == "string" and info.cwd ~= "" then
     options.cwd = info.cwd
@@ -233,10 +263,14 @@ function M.setup(opts)
   end
 
   if opts.bind_shell_shortcuts ~= false then
-    -- Non-conflicting shortcuts for forcing a plain shell split while inside a
-    -- coding agent (avoiding macOS Dock `alt+cmd+d` and Look Up `ctrl+cmd+d`).
+    -- Non-conflicting shortcuts for forcing a plain shell split (without
+    -- Feature 1), avoiding macOS Dock `alt+cmd+d` and Look Up `ctrl+cmd+d`.
     rex.bind("alt+shift+cmd+d",  "split_shell", { direction = "right" })
+    rex.bind("ctrl+cmd+right",   "split_shell", { direction = "right" })
     rex.bind("ctrl+shift+cmd+d", "split_shell", { direction = "down" })
+    rex.bind("ctrl+cmd+down",    "split_shell", { direction = "down" })
+    rex.bind("ctrl+cmd+left",    "split_shell", { direction = "left" })
+    rex.bind("ctrl+cmd+up",      "split_shell", { direction = "up" })
     rex.bind("ctrl+cmd+enter",   "split_shell", { direction = "auto" })
   end
 end

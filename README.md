@@ -29,7 +29,7 @@ Supported coding agent CLIs:
 
 ## Feature 1: Same-CLI New Panes
 
-Splitting a pane while running a supported coding agent CLI opens the new pane directly in **the same CLI and working directory** (working seamlessly on both local and remote SSH sessions). When focused on a normal shell or other program, splits delegate to Rex's native `pane.split`.
+Splitting a pane while running a supported coding agent CLI opens a new interactive shell pane in **the same working directory** and enters **the same CLI** (working seamlessly on both local and remote SSH sessions). Because the CLI runs inside an interactive login shell, exiting the agent (`Ctrl+C`, `/quit`, `/exit`) returns cleanly to your shell prompt instead of closing the pane. When focused on a normal shell or other program, splits delegate to Rex's native `pane.split`.
 
 ### Keyboard Shortcuts
 
@@ -40,9 +40,11 @@ Splitting a pane while running a supported coding agent CLI opens the new pane d
 | `Shift+Cmd+Left` | `split_pane` (`left`) | Smart split left |
 | `Shift+Cmd+Up` | `split_pane` (`up`) | Smart split up |
 | `Cmd+Enter` | `split_pane` (`auto`) | Smart split using Best Fit pixel geometry |
-| `Alt+Shift+Cmd+D` | `split_shell` (`right`) | Force plain interactive shell split right |
-| `Ctrl+Shift+Cmd+D` | `split_shell` (`down`) | Force plain interactive shell split down |
-| `Ctrl+Cmd+Enter` | `split_shell` (`auto`) | Force plain interactive shell split (Best Fit) |
+| `Alt+Shift+Cmd+D`, `Ctrl+Cmd+Right` | `split_shell` (`right`) | Force plain interactive shell split right (no Feature 1) |
+| `Ctrl+Shift+Cmd+D`, `Ctrl+Cmd+Down` | `split_shell` (`down`) | Force plain interactive shell split down (no Feature 1) |
+| `Ctrl+Cmd+Left` | `split_shell` (`left`) | Force plain interactive shell split left (no Feature 1) |
+| `Ctrl+Cmd+Up` | `split_shell` (`up`) | Force plain interactive shell split up (no Feature 1) |
+| `Ctrl+Cmd+Enter` | `split_shell` (`auto`) | Force plain interactive shell split (Best Fit, no Feature 1) |
 
 ---
 
