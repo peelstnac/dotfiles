@@ -5,6 +5,7 @@ Portable [Rex](https://www.superlogical.com/rex) configuration, coding-agent rec
 Supported coding agent CLIs:
 - **Antigravity** (`agy`)
 - **Cursor Agent** (`agent` / `cursor-agent` / `cursor agent`)
+- **Grok Build** (`grok` / `agent` / `gork` / `grok-build`)
 - **Claude Code** (`claude`)
 - **Codex** (`codex`)
 
@@ -58,6 +59,7 @@ When a host reboots (or the Rex server restarts), Rex restores all sessions, win
      - **Claude Code (`claude`)**: Rex OSC 7577 `program_resume_records` or `${CLAUDE_CONFIG_DIR:-~/.claude}/sessions/<pid>.json`.
      - **Codex (`codex`)**: `program_resume_records` (works even when Linux `PR_SET_DUMPABLE=0` hides `/proc/<pid>/fd`) or open file descriptor on `thread-writer-locks/<uuid>.lock` / `sessions/.../rollout-...-<uuid>.jsonl`.
      - **Cursor Agent (`agent`/`cursor-agent`)**: open file descriptor on `~/.cursor/chats/<hash>/<chatId>/store.db`.
+     - **Grok Build (`grok`/`agent`/`gork`)**: `program_resume_records` or open file descriptor on `${GROK_HOME:-~/.grok}/sessions/<encoded-cwd>/<uuid>.jsonl`.
    - Saves state atomically (`0600` file inside `0700` dirs) per host at:
      `${XDG_STATE_HOME:-~/.local/state}/rex/agent-keeper/hosts/<host_id>/state.json`
      so NFS-shared `$HOME` mounts across cluster machines never clobber one another (and refuses to load/overwrite another `host_id`'s state).
@@ -75,6 +77,7 @@ When a host reboots (or the Rex server restarts), Rex restores all sessions, win
      - Claude Code: `<cmd> --resume='<sid>' '<prompt>'` (fallback `--continue '<prompt>'`)
      - Codex: `<cmd> resume '<sid>' '<prompt>'` (fallback `resume --last '<prompt>'`)
      - Cursor Agent: `<cmd> --resume='<sid>' '<prompt>'` (fallback `--continue '<prompt>'`)
+     - Grok Build: launches interactive `<cmd> --resume '<sid>'` (fallback `--continue`, avoiding headless `-p`) and delivers `<prompt>` via Case A TUI readiness + bracketed paste.
    - Default recovery prompt:
      > `The server this session was hosted on may have restarted. Please resume previous activities if existing.`
 
@@ -83,8 +86,8 @@ When a host reboots (or the Rex server restarts), Rex restores all sessions, win
 Rather than shipping a rigid host-setup script that breaks across distros, NFS cluster homes, or restricted servers, host-specific boot persistence is handled by the portable cross-agent skill [`skills/rex-autorestart/SKILL.md`](skills/rex-autorestart/SKILL.md).
 
 `install-local.sh` symlinks `skills/rex-autorestart` into **both** standard cross-agent skill directories (matching `rex skill setup`, without touching Rex's own `rex` skill):
-- `~/.agents/skills/rex-autorestart` — discovered by **Antigravity**, **Codex**, **Cursor**, OpenCode, and Pi
-- `~/.claude/skills/rex-autorestart` — discovered by **Claude Code** and **Cursor**
+- `~/.agents/skills/rex-autorestart` — discovered by **Antigravity**, **Codex**, **Cursor**, **Grok Build**, OpenCode, and Pi
+- `~/.claude/skills/rex-autorestart` — discovered by **Claude Code**, **Cursor**, and **Grok Build**
 
 Invoke the skill from any supported coding agent (e.g., *"Use the `rex-autorestart` skill to set up Rex boot persistence and agent recovery on `ssh my-server`"* or *"on this machine"*). The agent inspects the target environment first and configures the right native persistence mechanism on that host:
 - **Linux `systemd --user` + linger** (preferred): enables linger, switches from lazy `rex.socket` to eager `rex.service`, installs `rex-agent-keeper.service` (`PartOf=rex.service`), and adds `ConditionHost=` drop-ins automatically when `$HOME` is on NFS.

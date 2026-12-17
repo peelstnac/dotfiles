@@ -204,9 +204,9 @@ function M.setup(opts)
   rex.action{
     name = "split_pane",
     title = "Split Pane (Same Coding Agent)",
-    description = "Split the focused pane; enters the same coding agent CLI (Antigravity, Cursor, Claude, Codex) if one is running, otherwise opens a plain shell.",
+    description = "Split the focused pane; enters the same coding agent CLI (Antigravity, Cursor Agent, Grok Build, Claude, Codex) if one is running, otherwise opens a plain shell.",
     category = "Pane",
-    keywords = "pane split terminal divide agent agy antigravity cursor claude codex",
+    keywords = "pane split terminal divide agent agy antigravity cursor grok gork claude codex",
     args = { direction = "string?" },
     run = run_smart_split,
   }

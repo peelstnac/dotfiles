@@ -742,6 +742,23 @@ local function extract_codex_sid_from_records(records)
   return nil
 end
 
+local function extract_grok_sid_from_records(records)
+  if type(records) ~= "table" then
+    return nil
+  end
+  for i = 1, #records do
+    local rec = records[i]
+    if type(rec) == "table" then
+      local sid = extract_flag_value_from_argv(rec.command, "--resume", "-r")
+        or extract_flag_value_from_argv(rec.reported_command, "--resume", "-r")
+      if is_safe_session_id(sid) then
+        return sid
+      end
+    end
+  end
+  return nil
+end
+
 local function extract_sid_from_fds(agent_id, fds)
   if type(fds) ~= "table" or #fds == 0 then
     return nil
@@ -803,6 +820,27 @@ local function extract_sid_from_fds(agent_id, fds)
     return nil
   end
 
+  if agent_id == "grok" then
+    -- Grok Build stores per-project JSONL transcripts under
+    -- `${GROK_HOME:-~/.grok}/sessions/<encoded-cwd>/<uuid>.jsonl`.
+    for i = 1, #fds do
+      local uuid = fds[i]:match("/%.grok/sessions/[^/]+/" .. UUID_PAT .. "%.jsonl$")
+      if uuid ~= nil and is_safe_session_id(uuid) then
+        return uuid
+      end
+    end
+    for i = 1, #fds do
+      local path = fds[i]
+      if path:find("grok", 1, true) ~= nil then
+        local uuid = path:match("/sessions/[^/]+/" .. UUID_PAT .. "%.jsonl$")
+        if uuid ~= nil and is_safe_session_id(uuid) then
+          return uuid
+        end
+      end
+    end
+    return nil
+  end
+
   return nil
 end
 
@@ -857,7 +895,17 @@ local function resolve_agent_session_id(agent_id, block_id, session_id, proc_inf
     end
   end
 
-  if agent_id == "antigravity" or agent_id == "codex" or agent_id == "cursor" then
+  if agent_id == "grok" then
+    local pr = agents.call_terminal(block_id, "program_resume_records", nil, session_id)
+    if type(pr) == "table" and type(pr.records) == "table" and #pr.records > 0 then
+      local sid = extract_grok_sid_from_records(pr.records)
+      if sid ~= nil then
+        return sid
+      end
+    end
+  end
+
+  if agent_id == "antigravity" or agent_id == "codex" or agent_id == "cursor" or agent_id == "grok" then
     for i = 1, #pids do
       local fds = list_open_fds(pids[i])
       local sid = extract_sid_from_fds(agent_id, fds)
@@ -938,6 +986,7 @@ local function build_resume_command(saved, live_cwd, prompt, shell_kind)
   local sid = is_safe_session_id(saved.agent_session_id) and saved.agent_session_id or nil
   local q_prompt = shell_quote(prompt)
   local resume_cmd = nil
+  local needs_post_launch_prompt = false
 
   if agent_id == "antigravity" then
     if sid ~= nil then
@@ -963,16 +1012,25 @@ local function build_resume_command(saved, live_cwd, prompt, shell_kind)
     else
       resume_cmd = string.format("%s --continue %s", bin, q_prompt)
     end
+  elseif agent_id == "grok" then
+    -- Grok Build CLI runs in headless one-shot mode if given `-p` or a bare
+    -- prompt, so launch the interactive TUI resume first and deliver the
+    -- recovery prompt via Case A TUI readiness + bracketed paste.
+    if sid ~= nil then
+      resume_cmd = string.format("%s --resume %s", bin, shell_quote(sid))
+    else
+      resume_cmd = string.format("%s --continue", bin)
+    end
+    needs_post_launch_prompt = true
   else
-    return nil
+    return nil, false
   end
 
-  -- Guard `claude` and `cursor`: both exit rc=1 in <1s when continuing an empty
-  -- 0-turn directory (or missing claude session UUID). If resume fails with
-  -- rc=1 within 5 seconds, fall back cleanly to a fresh CLI without sending a
-  -- confusing "resume previous activities" prompt to a brand-new session.
+  -- Guard `claude`, `cursor`, and `grok`: exiting rc=1 in <5s when continuing
+  -- an empty 0-turn directory (or missing session UUID) falls back cleanly to
+  -- a fresh interactive CLI without sending a confusing recovery prompt.
   local wrapped = resume_cmd
-  if agent_id == "claude" or agent_id == "cursor" then
+  if agent_id == "claude" or agent_id == "cursor" or agent_id == "grok" then
     if shell_kind == "posix" then
       -- Use a current-shell brace group (not a subshell `( ... )`) so the
       -- interactive shell keeps the resumed CLI in the foreground process group
@@ -996,12 +1054,12 @@ local function build_resume_command(saved, live_cwd, prompt, shell_kind)
   local current_cwd = normalize_path(live_cwd)
   if saved_cwd ~= nil and saved_cwd ~= current_cwd then
     if shell_kind == "posix" or shell_kind == "fish" then
-      return string.format("cd -- %s && %s", shell_quote(saved_cwd), wrapped)
+      return string.format("cd -- %s && %s", shell_quote(saved_cwd), wrapped), needs_post_launch_prompt
     end
-    return string.format("cd %s && %s", shell_quote(saved_cwd), wrapped)
+    return string.format("cd %s && %s", shell_quote(saved_cwd), wrapped), needs_post_launch_prompt
   end
 
-  return wrapped
+  return wrapped, needs_post_launch_prompt
 end
 
 local function send_paste_and_enter(session_id, block_id, text)
@@ -1509,9 +1567,12 @@ local function recover_case_a_parallel(case_a_list, new_instance_id)
 
   local trackers = {}
   for i = 1, #case_a_list do
+    local wait_boot = (case_a_list[i].wait_for_agent_boot == true)
     trackers[i] = {
       item = case_a_list[i],
       done = false,
+      seen_agent = not wait_boot,
+      boot_elapsed = 0,
       last_text = nil,
       stable_polls = 0,
     }
@@ -1532,15 +1593,26 @@ local function recover_case_a_parallel(case_a_list, new_instance_id)
         )
 
         if info == nil or info.agent == nil then
-          log_warn(string.format(
-            "Case A block %s no longer running agent %s; skipping recovery prompt",
-            item.block_id,
-            item.saved.agent
-          ))
-          record_recovered(state, new_instance_id, item.block_id, item.saved.agent, "case_a_exited")
-          save_state(state)
-          tr.done = true
+          if not tr.seen_agent and elapsed < 8.0 then
+            -- Freshly launched interactive CLI (e.g. Grok Build) is still
+            -- starting in the shell; keep waiting briefly before giving up.
+            tr.stable_polls = 0
+          else
+            log_warn(string.format(
+              "Case A block %s no longer running agent %s; skipping recovery prompt",
+              item.block_id,
+              item.saved.agent
+            ))
+            record_recovered(state, new_instance_id, item.block_id, item.saved.agent, "case_a_exited")
+            save_state(state)
+            tr.done = true
+          end
         else
+          if not tr.seen_agent then
+            tr.seen_agent = true
+            tr.boot_elapsed = elapsed
+          end
+          local since_boot = elapsed - tr.boot_elapsed
           local pid = (type(info.process) == "table") and info.process.pid or nil
           local ready_reason = nil
           local prog_state = get_program_status_state(info.status_info, info.agent.id, pid)
@@ -1552,7 +1624,7 @@ local function recover_case_a_parallel(case_a_list, new_instance_id)
             -- Agent explicitly reports working/blocked; do not interrupt.
             tr.stable_polls = 0
           else
-            -- Signal 2: Active screen stabilization (needed for claude/cursor)
+            -- Signal 2: Active screen stabilization (needed for claude/cursor/grok)
             local tail = read_terminal_tail(item.session_id, item.block_id) or ""
             if tail ~= "" and tail == tr.last_text then
               tr.stable_polls = tr.stable_polls + 1
@@ -1561,7 +1633,7 @@ local function recover_case_a_parallel(case_a_list, new_instance_id)
               tr.stable_polls = 0
             end
 
-            if elapsed >= 2.5 and tail ~= "" then
+            if since_boot >= 2.5 and tail ~= "" then
               if tr.stable_polls >= 4
                 and (screen_looks_like_tui_prompt(tail) or has_bracketed_paste_mode(item.session_id, item.block_id))
               then
@@ -1723,7 +1795,7 @@ local function run_restart_recovery(new_instance_id, new_host_id)
       local check = agents.inspect_block(c.block_id, { session_id = c.session_id })
       if check ~= nil and check.agent == nil and is_plain_shell_block(check.proc_info) then
         local shell_kind = detect_shell_kind(check.proc_info)
-        local cmd = build_resume_command(c.saved, check.cwd, cfg.prompt, shell_kind)
+        local cmd, needs_post_launch_prompt = build_resume_command(c.saved, check.cwd, cfg.prompt, shell_kind)
         if cmd ~= nil then
           record_recovered(state, new_instance_id, c.block_id, c.saved.agent, "case_b_launch")
           save_state(state)
@@ -1735,6 +1807,22 @@ local function run_restart_recovery(new_instance_id, new_host_id)
               c.saved.agent,
               tostring(c.saved.agent_session_id or "continue")
             ))
+            if needs_post_launch_prompt then
+              if cfg.dry_run then
+                log_info(string.format(
+                  "[dry_run] would wait for TUI readiness and paste recovery prompt to block=%s agent=%s",
+                  c.block_id,
+                  c.saved.agent
+                ))
+              else
+                case_a[#case_a + 1] = {
+                  block_id = c.block_id,
+                  session_id = c.session_id,
+                  saved = c.saved,
+                  wait_for_agent_boot = true,
+                }
+              end
+            end
           else
             log_error(string.format("Case B send failed for block=%s: %s", c.block_id, tostring(send_err)))
           end

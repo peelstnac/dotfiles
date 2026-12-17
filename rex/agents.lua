@@ -81,6 +81,9 @@ local function is_excluded_path(path)
     or contains_plain(p, "/resources/app/out/cli.js")
     or contains_plain(p, "cursor-agent-worker")
     or contains_plain(p, "codex-code-mode-host")
+    or contains_plain(p, "/.grok/build-desktop/")
+    or contains_plain(p, "/.grok/agent-host-daemon/")
+    or contains_plain(p, "molten-daemon")
 end
 
 local function is_excluded_process(proc)
@@ -110,6 +113,7 @@ local function is_clean_launcher_path(path, allowed_basenames)
   if contains_plain(p, "/node_modules/")
     or contains_plain(p, "/vendor/")
     or contains_plain(p, "/versions/")
+    or contains_plain(p, "/downloads/")
     or contains_plain(p, "/caskroom/")
     or contains_plain(p, "/.codex/packages/")
   then
@@ -174,10 +178,29 @@ local function is_codex_platform_binary(base)
     or base:match("^codex%-arm64%-") ~= nil
 end
 
+local function is_grok_platform_binary(base)
+  if type(base) ~= "string" then
+    return false
+  end
+  -- Matches Grok Build download binaries such as `grok-macos-aarch64` or
+  -- `grok-linux-x86_64` (including 15-byte Linux /proc/pid/comm truncation
+  -- like `grok-linux-x86_`).
+  return base:match("^grok%-macos%-") ~= nil
+    or base:match("^grok%-linux%-") ~= nil
+    or base:match("^grok%-darwin%-") ~= nil
+    or base:match("^grok%-windows%-") ~= nil
+    or base:match("^grok%-x86_64%-") ~= nil
+    or base:match("^grok%-aarch64%-") ~= nil
+    or base:match("^grok%-arm64%-") ~= nil
+end
+
 local ANTIGRAVITY_NAMES = { agy = true, antigravity = true }
 local CLAUDE_NAMES = { claude = true, ["claude-code"] = true }
 local CODEX_NAMES = { codex = true }
-local CURSOR_LAUNCHER_NAMES = { ["cursor-agent"] = true, agent = true }
+local CURSOR_BINARY_NAMES = { ["cursor-agent"] = true, ["cursor-agent-sea"] = true }
+local CURSOR_LAUNCHER_NAMES = { ["cursor-agent"] = true, agent = true, grok = true }
+local GROK_NAMES = { grok = true, gork = true, ["grok-build"] = true }
+local GROK_LAUNCHER_NAMES = { grok = true, gork = true, ["grok-build"] = true, agent = true }
 
 M.CATALOG = {
   {
@@ -215,24 +238,20 @@ M.CATALOG = {
     default_command = { "cursor-agent" },
     status_apps = { "cursor-agent", "cursor_agent", "cursor" },
     match_process = function(np)
-      if np.invoked_base == "cursor-agent"
-        or np.argv0_base == "cursor-agent"
-        or np.name_base == "cursor-agent"
-        or np.path_base == "cursor-agent"
-      then
+      if any_base_in(np, CURSOR_BINARY_NAMES) then
         return true
       end
-      -- Cursor Agent launchers (`cursor-agent`, `agent`, `cursor agent`) exec
-      -- a bundled `node` running `.../cursor-agent/versions/<ver>/index.js`
-      -- via `exec -a "$0"`.
-      if any_path_contains(np, "/cursor-agent/versions/")
+      -- Cursor Agent launchers (`cursor-agent`, `agent`, `cursor agent`, or
+      -- `grok` under Cursor's grok-switch) exec a bundled `node` (or SEA)
+      -- under `.../cursor-agent/...` via `exec -a "$0"`.
+      if any_path_contains(np, "/cursor-agent/")
         or any_path_contains(np, "/node_modules/.bin/cursor-agent")
       then
         return true
       end
-      if np.argv0_base == "agent" or np.invoked_base == "agent" then
-        if any_path_contains(np, "cursor-agent")
-          or (np.name_base == "node" and contains_plain(np.script, "cursor"))
+      if np.argv0_base == "agent" or np.invoked_base == "agent" or np.name_base == "agent" then
+        if any_path_contains(np, "cursor")
+          or np.name_base == "node"
         then
           return true
         end
@@ -242,7 +261,7 @@ M.CATALOG = {
     resolve_command = function(proc)
       if type(proc) == "table" then
         -- Cursor's wrapper uses `exec -a "$0"`, preserving whether the user
-        -- invoked `cursor-agent` or `agent` (or its full launcher path).
+        -- invoked `agent`, `cursor-agent`, or `grok` (or its full path).
         if is_clean_launcher_path(proc.argv0, CURSOR_LAUNCHER_NAMES) then
           return { proc.argv0 }
         end
@@ -250,14 +269,58 @@ M.CATALOG = {
           return { proc.invoked_path }
         end
         local argv0_base = to_lower(clean_argv0_base(proc.argv0))
-        if argv0_base == "agent" then
-          return { "agent" }
+        if argv0_base == "agent" or argv0_base == "cursor-agent" or argv0_base == "grok" then
+          return { argv0_base }
         end
-        if argv0_base == "cursor-agent" then
-          return { "cursor-agent" }
+        local inv_base = to_lower(basename(proc.invoked_path))
+        if inv_base == "agent" or inv_base == "cursor-agent" or inv_base == "grok" then
+          return { inv_base }
         end
       end
       return { "cursor-agent" }
+    end,
+  },
+  {
+    id = "grok",
+    name = "Grok Build",
+    default_command = { "grok" },
+    status_apps = { "grok", "grok-build", "grok_build", "gork" },
+    match_process = function(np)
+      if any_base_in(np, GROK_NAMES) then
+        return true
+      end
+      if is_grok_platform_binary(np.name_base) or is_grok_platform_binary(np.path_base) then
+        return true
+      end
+      -- Grok Build CLI installs into `~/.grok/downloads/grok-<os>-<arch>` with
+      -- symlinks `~/.grok/bin/{grok,agent,gork}` (and optional `~/.local/bin/`).
+      -- Desktop/daemon processes under `/.grok/` are already excluded above.
+      if any_path_contains(np, "/.grok/") then
+        return true
+      end
+      return false
+    end,
+    resolve_command = function(proc)
+      if type(proc) == "table" then
+        if is_clean_launcher_path(proc.invoked_path, GROK_LAUNCHER_NAMES) then
+          return { proc.invoked_path }
+        end
+        if is_clean_launcher_path(proc.argv0, GROK_LAUNCHER_NAMES) then
+          return { proc.argv0 }
+        end
+        if is_clean_launcher_path(proc.path, GROK_LAUNCHER_NAMES) then
+          return { proc.path }
+        end
+        local argv0_base = to_lower(clean_argv0_base(proc.argv0))
+        if GROK_LAUNCHER_NAMES[argv0_base] == true then
+          return { argv0_base }
+        end
+        local inv_base = to_lower(basename(proc.invoked_path))
+        if GROK_LAUNCHER_NAMES[inv_base] == true then
+          return { inv_base }
+        end
+      end
+      return { "grok" }
     end,
   },
   {

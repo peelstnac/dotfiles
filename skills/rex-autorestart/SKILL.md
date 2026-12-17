@@ -39,7 +39,7 @@ Run read-only probes first (over `ssh <host>` when configuring a remote machine,
    - Snapshot any existing crontab (`crontab -l 2>/dev/null || true`) so you can verify it remains intact.
 4. **Installed Rex & coding agent CLIs**:
    - Locate `rex`: `PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH" command -v rex`, `rex version`, `rex --autostart=false server status --json`.
-   - Check which coding agent CLIs exist (`agy`, `claude`, `codex`, `agent`, `cursor-agent`) so verification targets installed CLIs.
+   - Check which coding agent CLIs exist (`agy`, `claude`, `codex`, `agent`, `cursor-agent`, `grok`, `gork`) so verification targets installed CLIs.
 
 ---
 
@@ -241,9 +241,10 @@ Always verify end-to-end before reporting done (never reboot the host!):
   - **Claude Code (`claude`)**: Rex OSC 7577 `program_resume_records` (`--resume`/`-r`) -> fallback `${CLAUDE_CONFIG_DIR:-~/.claude}/sessions/<pid>.json` (`sessionId`).
   - **Codex (`codex`)**: `program_resume_records` first (important on Linux where Codex sets `PR_SET_DUMPABLE=0`, making `/proc/<pid>/fd` root-owned!) -> fallback open FD on `thread-writer-locks/<uuid>.lock` or `sessions/.../rollout-...-<uuid>.jsonl`.
   - **Cursor Agent (`agent` / `cursor-agent`)**: open FD matching `/.cursor/chats/<hash>/<chatId>/store.db` (plus WAL/SHM fallback).
+  - **Grok Build (`grok` / `agent` / `gork`)**: `program_resume_records` (`--resume`/`-r`) -> fallback open FD matching `/.grok/sessions/<encoded-cwd>/<uuid>.jsonl`.
 - **Two recovery paths**:
-  - **Case A (agent already running, e.g. Claude auto-resumed via OSC 7577)**: Never double-launches. Polls all Case A panes in parallel until `program_status == idle` (never interrupts `working`/`blocked`) or screen stabilizes, then pastes the recovery prompt via `block.event` (`type = "paste"`) + `0.25s` pause + `com.superlogical.terminal.write` (`\r`).
-  - **Case B (pane restored as a plain shell)**: Confirms foreground is a shell, prepends `cd -- '<cwd>' && ` only if `cwd` differs, and launches the CLI's interactive resume command + recovery prompt (preferring captured `agent_session_id`, falling back to `--continue` / `resume --last`, with a `<5s` `rc=1` fresh-launch fallback for 0-turn `claude`/`cursor` sessions across POSIX shells and `fish`).
+  - **Case A (agent already running, e.g. Claude auto-resumed via OSC 7577, or newly launched interactive Grok Build)**: Never double-launches. Polls all Case A panes in parallel until `program_status == idle` (never interrupts `working`/`blocked`) or screen stabilizes, then pastes the recovery prompt via `block.event` (`type = "paste"`) + `0.25s` pause + `com.superlogical.terminal.write` (`\r`).
+  - **Case B (pane restored as a plain shell)**: Confirms foreground is a shell, prepends `cd -- '<cwd>' && ` only if `cwd` differs, and launches the CLI's interactive resume command + recovery prompt (preferring captured `agent_session_id`, falling back to `--continue` / `resume --last`, with a `<5s` `rc=1` fresh-launch fallback for 0-turn `claude`/`cursor`/`grok` sessions across POSIX shells and `fish`; `grok` launches without `-p` and queues into Case A so it stays in interactive TUI mode).
 - **Rex 1.0.1 API gotchas handled in `agent_keeper.lua`**:
   - `block_closed` fires with `reason == "session"` during server shutdown -> explicitly ignored so tracked panes survive reboots (only explicit closes or 2 consecutive live sweeps in a plain shell untrack a pane).
   - `rex.block(id)` and `com.superlogical.terminal.input` do not exist in Rex 1.0.1 -> uses `rex.block.call("com.superlogical.terminal", ...)` (`agents.call_terminal`) and `block.event` paste + `write("\r")`.
