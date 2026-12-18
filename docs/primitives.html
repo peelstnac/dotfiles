@@ -1,0 +1,3467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Under the Hood — Primitives of lab &amp; swarm</title>
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem("dotfiles-docs-theme");
+    var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var theme = saved || (prefersDark ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  } catch (_) {}
+})();
+</script>
+<style>
+:root {
+  --bg: #fafbfc;
+  --bg-elev: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --bg-hover: #e9eff6;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-body: #1e293b;
+  --text-muted: #475569;
+  --text-faint: #64748b;
+
+  --accent: #2563eb;
+  --accent-soft: #dbeafe;
+  --accent-text: #1d4ed8;
+
+  --rex: #7c3aed;
+  --rex-soft: #ede9fe;
+  --rex-text: #6d28d9;
+
+  --lab: #059669;
+  --lab-soft: #d1fae5;
+  --lab-text: #047857;
+
+  --swarm: #0284c7;
+  --swarm-soft: #e0f2fe;
+  --swarm-text: #0369a1;
+
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --amber-border: #fcd34d;
+
+  --red: #b91c1c;
+  --red-soft: #fee2e2;
+  --red-border: #fca5a5;
+
+  --term-bg: #0c1220;
+  --term-bar: #131c31;
+  --term-border: #1e2a45;
+  --term-text: #e2e8f0;
+  --term-muted: #7c90b2;
+  --term-cmd: #7dd3fc;
+  --term-flag: #c4b5fd;
+  --term-str: #86efac;
+  --term-warn: #fbbf24;
+  --term-err: #fca5a5;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --radius: 12px;
+  --radius-sm: 7px;
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, Cambria, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --topbar-h: 58px;
+}
+
+html[data-theme="dark"] {
+  --bg: #080c15;
+  --bg-elev: #0f1726;
+  --bg-subtle: #162033;
+  --bg-hover: #1d2b44;
+  --border: #1f2d45;
+  --border-strong: #314363;
+  --text: #f1f5f9;
+  --text-body: #dce5f2;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+
+  --accent: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.18);
+  --accent-text: #93c5fd;
+
+  --rex: #a78bfa;
+  --rex-soft: rgba(139, 92, 246, 0.18);
+  --rex-text: #c4b5fd;
+
+  --lab: #34d399;
+  --lab-soft: rgba(16, 185, 129, 0.16);
+  --lab-text: #6ee7b7;
+
+  --swarm: #38bdf8;
+  --swarm-soft: rgba(14, 165, 233, 0.17);
+  --swarm-text: #7dd3fc;
+
+  --amber: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.16);
+  --amber-border: rgba(251, 191, 36, 0.35);
+
+  --red: #f87171;
+  --red-soft: rgba(239, 68, 68, 0.16);
+  --red-border: rgba(248, 113, 113, 0.35);
+
+  --term-bg: #060a12;
+  --term-bar: #0d1424;
+  --term-border: #1c2840;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.48);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--topbar-h) + 24px);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+code, pre, kbd, .mono { font-family: var(--font-mono); }
+
+a { color: var(--accent-text); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+:not(pre) > code {
+  font-size: 0.85em;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.11em 0.42em;
+  color: var(--text);
+  word-break: break-word;
+}
+
+/* Topbar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  height: var(--topbar-h);
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+}
+
+.progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--lab), var(--swarm), var(--rex));
+  transition: width 0.08s linear;
+}
+
+.topbar-inner {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.menu-btn:hover { background: var(--bg-subtle); }
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s;
+}
+.back-link:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.topbar-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14.5px;
+  letter-spacing: -0.01em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand:hover { text-decoration: none; }
+
+.brand-pill {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--bg-elev);
+  flex-shrink: 0;
+}
+
+.brand-sub {
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.theme-btn:hover { background: var(--bg-subtle); }
+
+/* Page Shell */
+.layout {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+
+/* Sticky Sidebar */
+.sidebar {
+  position: sticky;
+  top: calc(var(--topbar-h) + 20px);
+  max-height: calc(100vh - var(--topbar-h) - 36px);
+  overflow-y: auto;
+  padding: 4px 4px 24px 0;
+  scrollbar-width: thin;
+}
+
+.nav-heading {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  margin: 0 0 10px 10px;
+}
+
+.nav-group { margin-bottom: 14px; }
+
+.nav-ch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+  transition: background 0.12s, color 0.12s;
+}
+.nav-ch:hover { background: var(--bg-subtle); text-decoration: none; }
+.nav-ch.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.nav-ch-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.nav-ch.active .nav-ch-num {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.nav-sub-list {
+  margin: 3px 0 0 18px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-sub {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+  transition: background 0.12s, color 0.12s;
+}
+.nav-sub:hover {
+  background: var(--bg-subtle);
+  color: var(--text);
+  text-decoration: none;
+}
+.nav-sub.active {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.sidebar-note {
+  margin-top: 18px;
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.sidebar-note strong { color: var(--text); }
+
+/* Main Content */
+.content {
+  min-width: 0;
+  max-width: 900px;
+  padding: 32px 0 96px;
+}
+
+/* Hero */
+.hero {
+  padding-bottom: 28px;
+  margin-bottom: 36px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
+
+.hero h1 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 3.6vw, 40px);
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  font-weight: 800;
+}
+
+.hero-lead {
+  margin: 0 0 22px;
+  font-size: 17px;
+  line-height: 1.68;
+  color: var(--text-muted);
+  max-width: 72ch;
+}
+
+.hero-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.hero-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+  text-decoration: none;
+}
+.hero-card-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.hero-card-tag.phil { color: var(--accent-text); }
+.hero-card-tag.lab { color: var(--lab-text); }
+.hero-card-tag.swarm { color: var(--swarm-text); }
+.hero-card-tag.os { color: var(--rex-text); }
+
+.hero-card-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+}
+.hero-card-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Chapter & Section Typography */
+.chapter {
+  margin-bottom: 64px;
+  padding-top: 8px;
+}
+
+.chapter-header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--border);
+}
+
+.chapter-kicker {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  margin-bottom: 6px;
+}
+.chapter-kicker.phil { color: var(--accent-text); }
+.chapter-kicker.lab { color: var(--lab-text); }
+.chapter-kicker.swarm { color: var(--swarm-text); }
+.chapter-kicker.os { color: var(--rex-text); }
+
+.chapter-header h2 {
+  margin: 0 0 8px;
+  font-size: clamp(23px, 2.7vw, 30px);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.chapter-deck {
+  margin: 0;
+  font-size: 15.5px;
+  color: var(--text-muted);
+  max-width: 72ch;
+}
+
+.subsection {
+  margin-top: 40px;
+}
+
+.subsection h3 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sec-num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.src-badge {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-faint);
+}
+
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 16px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+strong { color: var(--text); }
+
+/* Editorial Callouts */
+.callout {
+  margin: 18px 0 22px;
+  padding: 15px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+}
+.callout.lab { border-left-color: var(--lab); }
+.callout.swarm { border-left-color: var(--swarm); }
+.callout.warn {
+  border-left-color: var(--amber);
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+}
+.callout.danger {
+  border-left-color: var(--red);
+  background: var(--red-soft);
+  border-color: var(--red-border);
+}
+.callout-title {
+  font-size: 12.5px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+/* Pull-quote thesis block */
+.thesis-box {
+  margin: 22px 0 26px;
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--bg-elev) 0%, var(--bg-subtle) 100%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+.thesis-quote {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--text);
+  margin: 0 0 10px;
+}
+.thesis-caption {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Interactive Explorable Shell */
+.explorable {
+  margin: 24px 0 28px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.explorable-head {
+  padding: 13px 18px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.explorable-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.interactive-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+.interactive-badge.lab { background: var(--lab); }
+.interactive-badge.swarm { background: var(--swarm); }
+
+.explorable-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.explorable-body {
+  padding: 18px;
+}
+
+/* Buttons & Pills */
+.btn-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.btn.primary:hover:not(:disabled) { opacity: 0.92; background: var(--accent); }
+.btn.lab-btn {
+  background: var(--lab);
+  border-color: var(--lab);
+  color: #ffffff;
+}
+.btn.lab-btn:hover:not(:disabled) { opacity: 0.92; background: var(--lab); }
+.btn.swarm-btn {
+  background: var(--swarm);
+  border-color: var(--swarm);
+  color: #ffffff;
+}
+.btn.swarm-btn:hover:not(:disabled) { opacity: 0.92; background: var(--swarm); }
+.btn.warn-btn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+.btn.active-pill {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Segmented Tabs */
+.seg-tabs {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.seg-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.seg-tab:hover { color: var(--text); }
+.seg-tab.active {
+  background: var(--bg-elev);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Ch1 Wrangling vs Primitive Compare */
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.compare-card {
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.compare-card.rot {
+  border-top: 3px solid var(--red);
+}
+.compare-card.scale {
+  border-top: 3px solid var(--lab);
+}
+.compare-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+.compare-label.rot { color: var(--red); }
+.compare-label.scale { color: var(--lab-text); }
+
+.compare-card h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--text);
+}
+.compare-card p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  margin: 0 0 10px;
+}
+.compare-meta {
+  font-size: 12.5px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.compare-all-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.compare-all-item:last-child { border-bottom: none; padding-bottom: 0; }
+.compare-all-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+/* SVG Diagram Container */
+.diagram-frame {
+  margin: 20px 0 24px;
+  padding: 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+}
+.diagram-frame svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+.diagram-caption {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Code / Terminal Block */
+.code-block {
+  margin: 14px 0 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--term-border);
+  background: var(--term-bg);
+  color: var(--term-text);
+  overflow: hidden;
+}
+.code-head {
+  padding: 7px 13px;
+  background: var(--term-bar);
+  border-bottom: 1px solid var(--term-border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--term-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.code-block pre {
+  margin: 0;
+  padding: 13px 15px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+.c-cmd { color: var(--term-cmd); }
+.c-flag { color: var(--term-flag); }
+.c-str { color: var(--term-str); }
+.c-warn { color: var(--term-warn); }
+.c-err { color: var(--term-err); }
+.c-muted { color: var(--term-muted); }
+
+/* Lab Interactive Ledger Explorer */
+.lab-sim-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.sim-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sim-panel.wide { grid-column: 1 / -1; }
+
+.sim-panel-head {
+  padding: 8px 12px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sim-panel-body {
+  padding: 12px;
+  font-size: 12.5px;
+  overflow-x: auto;
+}
+
+.fp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--term-bg);
+  color: var(--term-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.fp-status {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.fp-status.hit { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+.fp-status.rebuild { background: rgba(251, 191, 36, 0.25); color: #fcd34d; }
+
+.op-log {
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.file-row {
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.file-row.inv {
+  opacity: 0.65;
+  border-style: dashed;
+}
+.file-row.fresh {
+  border-color: var(--lab);
+  box-shadow: 0 0 0 2px var(--lab-soft);
+}
+
+.mini-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+.mini-tag.done { background: var(--lab-soft); color: var(--lab-text); }
+.mini-tag.invalidated { background: var(--red-soft); color: var(--red); }
+.mini-tag.running { background: var(--swarm-soft); color: var(--swarm-text); }
+.mini-tag.col-pref { background: var(--amber-soft); color: var(--amber); }
+
+/* Data Tables */
+.data-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 14px 0 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+table.data-table th {
+  padding: 9px 11px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+table.data-table td {
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+table.data-table tr:last-child td { border-bottom: none; }
+table.data-table.compact th,
+table.data-table.compact td {
+  padding: 6px 8px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.warn-banner {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--amber);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Git Plumbing Stepper */
+.step-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.step-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.step-pill.active {
+  background: var(--swarm);
+  border-color: var(--swarm);
+  color: #ffffff;
+}
+.step-pill.done {
+  background: var(--swarm-soft);
+  border-color: var(--swarm);
+  color: var(--swarm-text);
+}
+
+.git-boxes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.git-box {
+  padding: 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  min-width: 0;
+}
+.git-box.safe {
+  border-top: 3px solid var(--lab);
+}
+.git-box.active-box {
+  border-color: var(--swarm);
+  box-shadow: 0 0 0 2px var(--swarm-soft);
+}
+.git-box.ephemeral {
+  border-style: dashed;
+  border-top-style: solid;
+  border-top-width: 3px;
+  border-top-color: var(--swarm);
+}
+.git-box-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.git-box-state {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+.invariant-strip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.inv-chip {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: var(--lab-soft);
+  color: var(--lab-text);
+}
+
+/* Swarm Board Simulator */
+.agent-roster {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.agent-card {
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: all 0.15s;
+}
+.agent-card.woken {
+  border-color: var(--swarm);
+  background: var(--swarm-soft);
+  box-shadow: 0 0 0 2px var(--swarm-soft);
+}
+.agent-card.sender {
+  border-color: var(--lab);
+  background: var(--lab-soft);
+}
+.agent-card.asleep {
+  opacity: 0.78;
+}
+.agent-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+.agent-name {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.state-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.state-badge.asleep { background: var(--bg-subtle); color: var(--text-faint); }
+.state-badge.woken { background: var(--swarm); color: #ffffff; }
+.state-badge.sender { background: var(--lab); color: #ffffff; }
+
+.agent-detail {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.board-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--term-bg);
+  border: 1px solid var(--term-border);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--term-text);
+}
+.board-post {
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 3px solid var(--term-border);
+}
+.board-post.current {
+  background: rgba(56, 189, 248, 0.12);
+  border-left-color: #38bdf8;
+}
+.board-post-meta {
+  font-size: 11px;
+  color: var(--term-muted);
+  margin-bottom: 3px;
+}
+.board-mention {
+  color: #38bdf8;
+  font-weight: 700;
+}
+.board-ref {
+  color: #c4b5fd;
+  font-weight: 700;
+}
+
+.savings-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.stat-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+}
+.stat-val {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text);
+  margin-top: 2px;
+}
+.stat-val.good { color: var(--lab-text); }
+.stat-val.bad { color: var(--red); }
+
+/* Tier Toggle Details */
+.tier-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Info Grid (2-col & 3-col cards) */
+.card-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0 20px;
+}
+.card-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0 20px;
+}
+.info-card {
+  padding: 15px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+}
+.info-card h4 {
+  margin: 0 0 7px;
+  font-size: 14.5px;
+  color: var(--text);
+}
+.info-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: var(--text-muted);
+}
+
+/* Campaign Timeline */
+.timeline {
+  position: relative;
+  margin: 20px 0 26px;
+  padding-left: 26px;
+  border-left: 2px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tl-item {
+  position: relative;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+}
+.tl-dot {
+  position: absolute;
+  left: -34px;
+  top: 16px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+}
+.tl-dot.rex { background: var(--rex); }
+.tl-dot.swarm { background: var(--swarm); }
+.tl-dot.lab { background: var(--lab); }
+
+.tl-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.layer-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+.layer-tag.rex { background: var(--rex-soft); color: var(--rex-text); }
+.layer-tag.swarm { background: var(--swarm-soft); color: var(--swarm-text); }
+.layer-tag.lab { background: var(--lab-soft); color: var(--lab-text); }
+
+/* Cheat Card */
+.cheat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.cheat-item {
+  padding: 13px 15px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+.cheat-prim {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.cheat-desc {
+  font-size: 13px;
+  line-height: 1.52;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Footer */
+.page-footer {
+  margin-top: 56px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* SVG text colors via theme variables */
+.svg-title { fill: var(--text); font-family: var(--font-sans); font-weight: 700; }
+.svg-sub { fill: var(--text-muted); font-family: var(--font-sans); }
+.svg-mono { fill: var(--text); font-family: var(--font-mono); }
+.svg-mono-muted { fill: var(--text-muted); font-family: var(--font-mono); }
+.svg-box { fill: var(--bg); stroke: var(--border-strong); stroke-width: 1.5; }
+.svg-box-elev { fill: var(--bg-elev); stroke: var(--border-strong); stroke-width: 1.5; }
+.svg-box-lab { fill: var(--lab-soft); stroke: var(--lab); stroke-width: 1.6; }
+.svg-box-swarm { fill: var(--swarm-soft); stroke: var(--swarm); stroke-width: 1.6; }
+.svg-box-rex { fill: var(--rex-soft); stroke: var(--rex); stroke-width: 1.6; }
+.svg-box-amber { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.6; }
+.svg-line { stroke: var(--border-strong); stroke-width: 1.8; fill: none; }
+.svg-line-lab { stroke: var(--lab); stroke-width: 2; fill: none; }
+.svg-line-swarm { stroke: var(--swarm); stroke-width: 2; fill: none; }
+.svg-line-rex { stroke: var(--rex); stroke-width: 2; fill: none; }
+.svg-line-amber { stroke: var(--amber); stroke-width: 2; fill: none; }
+
+/* Responsive Drawer */
+.drawer-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(15, 23, 42, 0.52);
+}
+.drawer-backdrop.open { display: block; }
+
+@media (max-width: 1020px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .menu-btn { display: inline-flex; }
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 280px;
+    max-height: 100vh;
+    z-index: 80;
+    background: var(--bg-elev);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .hero-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .git-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agent-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .brand-sub { display: none; }
+  .compare-grid,
+  .lab-sim-grid,
+  .card-grid-2,
+  .card-grid-3,
+  .cheat-grid,
+  .tier-metrics,
+  .savings-bar,
+  .hero-cards,
+  .git-boxes,
+  .agent-roster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Open chapter navigation">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    </button>
+    <a class="back-link" href="./index.html">&larr; 5-Minute Docs</a>
+    <span class="topbar-divider" aria-hidden="true"></span>
+    <a class="brand" href="#top">
+      <span class="brand-pill">PRIMITIVES</span>
+      <span>Under the Hood</span>
+      <span class="brand-sub">lab &amp; swarm mechanics</span>
+    </a>
+    <div class="topbar-right">
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle color theme">
+        <span id="themeIcon" aria-hidden="true">&#9789;</span>
+        <span id="themeLabel">Dark</span>
+      </button>
+    </div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+</header>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<div class="layout" id="top">
+  <aside class="sidebar" id="sidebar" aria-label="Chapter Navigation">
+    <div class="nav-heading">Chapters</div>
+
+    <div class="nav-group">
+      <a class="nav-ch" href="#ch1"><span class="nav-ch-num">01</span><span>Primitives Over Wrangling</span></a>
+      <div class="nav-sub-list">
+        <a class="nav-sub" href="#ch1-bitter">The Bitter Lesson for Agents</a>
+        <a class="nav-sub" href="#ch1-matrix">Wrangling vs. Primitives</a>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <a class="nav-ch" href="#ch2"><span class="nav-ch-num">02</span><span>lab Under the Hood</span></a>
+      <div class="nav-sub-list">
+        <a class="nav-sub" href="#ch2-1">2.1 The 100-Worktree Anchor</a>
+        <a class="nav-sub" href="#ch2-2">2.2 Lock-Free NFS &amp; SQLite Cache</a>
+        <a class="nav-sub" href="#ch2-3">2.3 Epistemic Hygiene</a>
+        <a class="nav-sub" href="#ch2-4">2.4 Zero-HTML Visual Primitives</a>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <a class="nav-ch" href="#ch3"><span class="nav-ch-num">03</span><span>swarm Under the Hood</span></a>
+      <div class="nav-sub-list">
+        <a class="nav-sub" href="#ch3-1">3.1 The Context Firewall</a>
+        <a class="nav-sub" href="#ch3-2">3.2 Zero-Mutation Git Snapshots</a>
+        <a class="nav-sub" href="#ch3-3">3.3 Doorbells, Not Broadcasts</a>
+        <a class="nav-sub" href="#ch3-4">3.4 Runner, Backends &amp; Safety</a>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <a class="nav-ch" href="#ch4"><span class="nav-ch-num">04</span><span>One Cohesive Research OS</span></a>
+      <div class="nav-sub-list">
+        <a class="nav-sub" href="#ch4-arch">Three Orthogonal Layers</a>
+        <a class="nav-sub" href="#ch4-campaign">A Multi-GPU Campaign Walkthrough</a>
+        <a class="nav-sub" href="#ch4-cheat">Mental Model Cheat Card</a>
+      </div>
+    </div>
+
+    <div class="sidebar-note">
+      <strong>Grounded in code.</strong> Every path, git plumbing call, SQLite schema, and failure invariant here is verified directly against <code>research/</code> and <code>swarm/swarm_cli/</code>. Looking for quick flags? Jump back to <a href="./index.html">5-Minute Docs</a>.
+    </div>
+  </aside>
+
+  <main class="content">
+    <section class="hero">
+      <div class="hero-kicker">Interactive Architectural Deep-Dive</div>
+      <h1>First Principles of <code>lab</code> &amp; <code>swarm</code></h1>
+      <p class="hero-lead">
+        CLI flag tables tell you <em>what</em> to type; this guide explains <strong>why every primitive exists, which concrete failure mode breaks naive agents, and how state actually moves on disk, inside git, and across OS processes</strong>. Every mechanism below is interactive so you can watch the invariants hold in real time.
+      </p>
+      <div class="hero-cards">
+        <a class="hero-card" href="#ch1">
+          <span class="hero-card-tag phil">Chapter 01</span>
+          <span class="hero-card-title">Primitives Over Wrangling</span>
+          <span class="hero-card-desc">Why OS &amp; git invariants outlive model generations while prompt choreography rots.</span>
+        </a>
+        <a class="hero-card" href="#ch2">
+          <span class="hero-card-tag lab">Chapter 02</span>
+          <span class="hero-card-title"><code>lab</code> Mechanics</span>
+          <span class="hero-card-desc">100-worktree anchoring, lock-free NFS writes, disposable SQLite, cold-start review.</span>
+        </a>
+        <a class="hero-card" href="#ch3">
+          <span class="hero-card-tag swarm">Chapter 03</span>
+          <span class="hero-card-title"><code>swarm</code> Mechanics</span>
+          <span class="hero-card-desc">Context firewalls, zero-mutation git plumbing, doorbell boards, PGID runners.</span>
+        </a>
+        <a class="hero-card" href="#ch4">
+          <span class="hero-card-tag os">Chapter 04</span>
+          <span class="hero-card-title"><code>rex</code> + <code>lab</code> + <code>swarm</code></span>
+          <span class="hero-card-desc">How three orthogonal layers compose into one cluster-grade research OS.</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 1 -->
+    <!-- ================================================================ -->
+    <section class="chapter" id="ch1">
+      <div class="chapter-header">
+        <div class="chapter-kicker phil">Chapter 01 &mdash; Unifying Philosophy</div>
+        <h2>Primitives Over Wrangling: The Bitter Lesson for Agent Infrastructure</h2>
+        <p class="chapter-deck">
+          Every six months, frontier models leap forward and erase yesterday's clever prompt scaffolding. The only tooling that survives is substrate tooling rooted in filesystem physics, git's object model, and information theory.
+        </p>
+      </div>
+
+      <div class="subsection" id="ch1-bitter">
+        <h3><span class="sec-num">1.1</span> Why Model-Wrangling Frameworks Rot</h3>
+        <p>
+          Most multi-agent and ML-automation frameworks try to compensate for current model weaknesses by wrapping the LLM in thick control flow: rigid YAML state machines, forced chain-of-thought templates, custom orchestrator DSLs, or central databases that intercept every tool call. That works for a quarter&mdash;until the next model arrives, ignores half the boilerplate, gets slowed down by the rigid workflow, and forces a rewrite.
+        </p>
+        <p>
+          Both <code>lab</code> (<code>research/</code>) and <code>swarm</code> (<code>swarm/</code>) bet on the opposite side of Rich Sutton's <em>Bitter Lesson</em>. Instead of trying to micromanage <em>how</em> an agent thinks, they supply clean <strong>OS, git, and epistemic primitives</strong> that even a superhuman PhD researcher still needs:
+        </p>
+
+        <div class="thesis-box">
+          <p class="thesis-quote">
+            &ldquo;Even an infinitely smart researcher cannot escape finite attention windows, NFS byte-lock corruption, dirty-tree merge collisions, or confirmation bias inside a 100-turn chat.&rdquo;
+          </p>
+          <p class="thesis-caption">
+            <strong>The Design Rule:</strong> Give agents atomic ground truth on disk, isolated git workspaces, context firewalls, and zero-token sleep&mdash;then get out of the way.
+          </p>
+        </div>
+
+        <div class="card-grid-3">
+          <div class="info-card">
+            <h4>Physical Invariants</h4>
+            <p>POSIX <code>os.mkdir()</code> atomicity, <code>fsync + os.replace()</code>, and temporary <code>GIT_INDEX_FILE</code> plumbing are kernel &amp; git laws. Smarter models do not change NFSv3 locking physics.</p>
+          </div>
+          <div class="info-card">
+            <h4>Attention Economics</h4>
+            <p>Every irrelevant worker log or board broadcast injected into Main's context window degrades recall and burns quota. Firewalls (<code>report.md</code>) and doorbells (<code>@name</code>) obey information theory.</p>
+          </div>
+          <div class="info-card">
+            <h4>Epistemic Honesty</h4>
+            <p>A long chat builds sunk-cost attachment to an idea. Separating the mutable conversation from an append-only ledger (<code>decisions.md</code>, <code>invalidated</code>) keeps measurement honest.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="subsection" id="ch1-matrix">
+        <h3><span class="sec-num">1.2</span> Wrangling vs. Timeless Primitives</h3>
+        <p>
+          Select any engineering dimension below to contrast a brittle wrangling approach against the concrete primitive implemented in <code>lab</code> and <code>swarm</code>.
+        </p>
+
+        <div class="explorable" id="expWrangling">
+          <div class="explorable-head">
+            <div class="explorable-title-wrap">
+              <span class="interactive-badge">Interactive</span>
+              <span class="explorable-title">5 Dimensions: What Rots vs. What Scales</span>
+            </div>
+            <button class="btn" id="wrangleViewBtn" type="button">Show All 5</button>
+          </div>
+          <div class="explorable-body">
+            <div class="btn-row" id="wrangleTabs" role="tablist" aria-label="Comparison dimensions"></div>
+            <div id="wrangleDisplay"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 2 -->
+    <!-- ================================================================ -->
+    <section class="chapter" id="ch2">
+      <div class="chapter-header">
+        <div class="chapter-kicker lab">Chapter 02 &mdash; Epistemic Memory</div>
+        <h2><code>lab</code> Primitives Under the Hood</h2>
+        <p class="chapter-deck">
+          Why research agents quietly lose baselines, corrupt shared databases, and drift from evaluation rules across 100-worktree GPU clusters&mdash;and the exact Python/POSIX/SQLite tricks inside <code>research/</code> that prevent each failure mode.
+        </p>
+      </div>
+
+      <!-- 2.1 -->
+      <div class="subsection" id="ch2-1">
+        <h3>
+          <span class="sec-num">2.1</span>
+          The 100-Worktree Anchor
+          <span class="src-badge">research/store.py : resolve_root()</span>
+        </h3>
+        <p>
+          On a real ML project, you don't have one checkout&mdash;you have dozens of parallel <code>git worktree</code> checkouts across experiments, branches, and host-local SSDs. If you store experiment records inside the repository working tree (say, <code>./experiments/</code>), three things break immediately:
+        </p>
+        <ul>
+          <li><strong>Divergent ledgers:</strong> Worktree A on branch <code>exp/rope</code> cannot see runs logged in Worktree B on branch <code>exp/cosine</code> until someone merges&mdash;and merging JSON ledgers causes constant conflicts.</li>
+          <li><strong>Dirty <code>git status</code>:</strong> Every metric update pollutes working trees, breaking clean diffs and automated scripts.</li>
+          <li><strong>Lost history on cleanup:</strong> Deleting a finished worktree or detaching a remote SSD wipes any ledger stored inside it.</li>
+        </ul>
+        <p>
+          <code>lab</code> solves this by exploiting a little-known git plumbing invariant: every worktree created from a repository shares the exact same <code>git rev-parse --git-common-dir</code> (the repository's single <code>.git/</code> directory). By defaulting the research ledger to <code>&lt;git-common-dir&gt;/research/</code>, <strong>all 100 worktrees share one ledger automatically</strong> while keeping <code>git status</code> 100% clean, never colliding with a tracked <code>repo/research/</code> folder, and surviving deleted or cross-host <code>prunable</code> worktrees.
+        </p>
+
+        <div class="diagram-frame">
+          <svg viewBox="0 0 840 315" role="img" aria-label="4-level fallback precedence for resolve_root and shared git-common-dir anchor">
+            <defs>
+              <marker id="arrLab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--lab)"/>
+              </marker>
+              <marker id="arrMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)"/>
+              </marker>
+            </defs>
+
+            <!-- Left column: 4-level precedence -->
+            <text x="16" y="22" class="svg-title" font-size="13">resolve_root(cwd, explicit) — 4-Level Precedence</text>
+
+            <rect x="16" y="34" width="384" height="52" rx="8" class="svg-box-elev"/>
+            <rect x="26" y="45" width="24" height="24" rx="5" fill="var(--lab)"/>
+            <text x="38" y="61" text-anchor="middle" fill="#fff" font-family="var(--font-mono)" font-size="12" font-weight="700">1</text>
+            <text x="60" y="54" class="svg-mono" font-size="12" font-weight="700">--root PATH  |  $RESEARCH_ROOT</text>
+            <text x="60" y="73" class="svg-sub" font-size="11.5">Explicit CLI flag first, then env override (resolved vs cwd)</text>
+
+            <line x1="208" y1="86" x2="208" y2="102" class="svg-line" marker-end="url(#arrMuted)"/>
+
+            <rect x="16" y="104" width="384" height="52" rx="8" class="svg-box-elev"/>
+            <rect x="26" y="115" width="24" height="24" rx="5" fill="var(--lab)"/>
+            <text x="38" y="131" text-anchor="middle" fill="#fff" font-family="var(--font-mono)" font-size="12" font-weight="700">2</text>
+            <text x="60" y="124" class="svg-mono" font-size="12" font-weight="700">Walk up: .research-root  or  .research/</text>
+            <text x="60" y="143" class="svg-sub" font-size="11.5">Reads first line of .research-root pointer, or uses .research/ dir</text>
+
+            <line x1="208" y1="156" x2="208" y2="172" class="svg-line" marker-end="url(#arrMuted)"/>
+
+            <rect x="16" y="174" width="384" height="62" rx="8" class="svg-box-lab"/>
+            <rect x="26" y="187" width="24" height="24" rx="5" fill="var(--lab)"/>
+            <text x="38" y="203" text-anchor="middle" fill="#fff" font-family="var(--font-mono)" font-size="12" font-weight="700">3</text>
+            <text x="60" y="195" class="svg-mono" font-size="12" font-weight="700">&lt;git-common-dir&gt;/research.link  &rarr;  /research</text>
+            <text x="60" y="213" class="svg-sub" font-size="11.5">Default in git repos (via git rev-parse --git-common-dir).</text>
+            <text x="60" y="227" class="svg-sub" font-size="11.5">lab init --dir &lt;path&gt; writes research.link automatically.</text>
+
+            <line x1="208" y1="236" x2="208" y2="252" class="svg-line" marker-end="url(#arrMuted)"/>
+
+            <rect x="16" y="254" width="384" height="46" rx="8" class="svg-box"/>
+            <rect x="26" y="265" width="24" height="24" rx="5" fill="var(--text-faint)"/>
+            <text x="38" y="281" text-anchor="middle" fill="#fff" font-family="var(--font-mono)" font-size="12" font-weight="700">4</text>
+            <text x="60" y="274" class="svg-mono" font-size="12" font-weight="700">&lt;cwd&gt;/.research</text>
+            <text x="60" y="291" class="svg-sub" font-size="11.5">Non-git fallback when no repo or marker exists</text>
+
+            <!-- Right column: 100 worktrees converging -->
+            <text x="444" y="22" class="svg-title" font-size="13">All Worktrees Converge to One Clean Anchor</text>
+
+            <rect x="444" y="38" width="168" height="44" rx="7" class="svg-box-elev"/>
+            <text x="456" y="57" class="svg-mono" font-size="11.5" font-weight="700">~/proj (main)</text>
+            <text x="456" y="73" class="svg-sub" font-size="11">git status: clean</text>
+
+            <rect x="444" y="96" width="168" height="44" rx="7" class="svg-box-elev"/>
+            <text x="456" y="115" class="svg-mono" font-size="11.5" font-weight="700">/ssd/wt-ablation-17</text>
+            <text x="456" y="131" class="svg-sub" font-size="11">.git file &rarr; common dir</text>
+
+            <rect x="444" y="154" width="168" height="44" rx="7" class="svg-box" stroke-dasharray="5 3"/>
+            <text x="456" y="173" class="svg-mono-muted" font-size="11.5" font-weight="700">/ssd2/wt-99 [prunable]</text>
+            <text x="456" y="189" class="svg-sub" font-size="11">deleted host SSD &mdash; runs safe</text>
+
+            <path d="M 612 60 C 642 60, 636 145, 666 145" class="svg-line-lab" marker-end="url(#arrLab)"/>
+            <path d="M 612 118 C 638 118, 638 158, 666 158" class="svg-line-lab" marker-end="url(#arrLab)"/>
+            <path d="M 612 176 C 638 176, 638 171, 666 171" class="svg-line" stroke-dasharray="4 3" marker-end="url(#arrMuted)"/>
+
+            <rect x="670" y="96" width="154" height="128" rx="9" class="svg-box-lab"/>
+            <text x="682" y="118" class="svg-mono" font-size="11.5" font-weight="700">.git/research/</text>
+            <text x="682" y="138" class="svg-mono-muted" font-size="11">charter.md</text>
+            <text x="682" y="155" class="svg-mono-muted" font-size="11">decisions.md</text>
+            <text x="682" y="172" class="svg-mono-muted" font-size="11">experiments/</text>
+            <text x="682" y="189" class="svg-mono-muted" font-size="11">  EXP-001/ ... NNN/</text>
+            <text x="682" y="206" class="svg-mono-muted" font-size="11">extractors/</text>
+
+            <rect x="444" y="236" width="380" height="64" rx="8" class="svg-box"/>
+            <text x="456" y="256" class="svg-title" font-size="12">How lab brief handles 100 worktrees (brief.py)</text>
+            <text x="456" y="274" class="svg-sub" font-size="11.5">Parses git worktree list --porcelain; shows [main], [current], and</text>
+            <text x="456" y="290" class="svg-sub" font-size="11.5">[active] worktrees; collapses the other 97 quiet/prunable ones into 1 line.</text>
+          </svg>
+          <div class="diagram-caption">Figure 2.1 &mdash; One ledger anchored at <code>&lt;git-common-dir&gt;/research/</code> unites every worktree without polluting git history.</div>
+        </div>
+      </div>
+
+      <!-- 2.2 -->
+      <div class="subsection" id="ch2-2">
+        <h3>
+          <span class="sec-num">2.2</span>
+          Lock-Free NFS Concurrency &amp; The Disposable SQLite Read-Cache
+          <span class="src-badge">research/store.py + research/index.py</span>
+        </h3>
+        <p>
+          Research clusters share <code>$HOME</code> over NFS (e.g. across nodes <code>vllab6..16</code>). Putting a SQLite database directly on NFS is a classic distributed-systems trap: POSIX <code>fcntl</code> byte-range locks are notoriously fragile across NFS clients, WAL mode relies on shared memory (<code>-shm</code>) that cannot synchronize across hosts, and two training jobs logging simultaneously can deadlock or corrupt the DB file.
+        </p>
+        <p>
+          <code>lab</code> eliminates this entire class of failure with a clean <strong>two-tier storage split</strong>:
+        </p>
+
+        <div class="card-grid-2">
+          <div class="info-card">
+            <h4>Tier 1 &mdash; Write Truth on NFS (<code>store.py</code>)</h4>
+            <p>
+              <strong>One directory per run</strong> (<code>experiments/EXP-NNN/</code>). ID claiming uses POSIX atomic <code>os.mkdir(exp_dir)</code> in a retry loop: if two parallel agents race on <code>EXP-042</code>, the kernel guarantees exactly one wins and the loser gets <code>FileExistsError</code>, increments to <code>EXP-043</code>, and retries. Every file write uses a same-directory temp file + <code>flush()</code> + <code>os.fsync()</code> + atomic <code>os.replace()</code> (<code>allow_nan=False</code>). Zero lockfiles, zero daemon, zero inter-agent protocol&mdash;just a passive blackboard.
+            </p>
+          </div>
+          <div class="info-card">
+            <h4>Tier 2 &mdash; Read Engine off NFS (<code>index.py</code>)</h4>
+            <p>
+              Fast SQL queries run against a <strong>disposable local SQLite cache</strong> at <code>${RESEARCH_CACHE_DIR:-/tmp/research-cache-&lt;uid&gt;}/&lt;sha256[:16]&gt;.sqlite</code> (mode <code>0700</code>, local non-NFS disk). Before querying, <code>_compute_fingerprint()</code> scans <code>experiments/*/*.json</code> via fast <code>os.scandir()</code> into <code>v2:&lt;count&gt;:&lt;max_mtime_ns&gt;:&lt;sum_mtime_ns&gt;:&lt;bytes&gt;</code>. If it changed, the cache rebuilds in a temp file (<code>PRAGMA journal_mode=DELETE; synchronous=OFF</code>) and swaps atomically via <code>os.replace()</code>. Queries open strictly read-only (<code>?mode=ro</code>).
+            </p>
+          </div>
+        </div>
+
+        <div class="callout lab">
+          <div class="callout-title">Dynamic Schema Flattening &amp; Collision Safety (<code>index.py : _resolve_dynamic_columns</code>)</div>
+          <p>
+            Research schemas evolve mid-project&mdash;a new metric key appears on Run #47 that never existed on Runs #1..#46. On each cache rebuild, <code>lab</code> dot-flattens every experiment's <code>params</code>, <code>metrics</code>, and <code>live</code> dicts into SQL columns on the <code>runs</code> table (sanitizing non-identifier characters to <code>_</code>, typing all-numeric columns as <code>REAL</code> and mixed/string columns as <code>TEXT</code>). If a key starts with a digit (e.g. <code>2026_fid</code>) or collides case-insensitively with one of the 24 core columns (like <code>cost</code>) or an earlier dynamic column (say both <code>params</code> and <code>metrics</code> have <code>loss</code>), <code>index.py</code> automatically prefixes it with <code>p_</code>, <code>m_</code>, or <code>l_</code> (and appends <code>_2</code>, <code>_3</code> if needed). Companion tables <code>experiments</code>, <code>kv</code> (indexed on <code>(kind, key)</code>), and <code>_meta</code> live alongside <code>runs</code>.
+          </p>
+        </div>
+
+        <!-- Interactive Explorable 2: Lab Ledger + SQLite Cache + Pivot Simulator -->
+        <div class="explorable" id="expLabSim">
+          <div class="explorable-head">
+            <div class="explorable-title-wrap">
+              <span class="interactive-badge lab">Interactive</span>
+              <span class="explorable-title">Live Ledger &rarr; SQLite Fingerprint Rebuild &rarr; <code>lab table</code> Pivot</span>
+            </div>
+            <button class="btn" id="labResetBtn" type="button">Reset Ledger</button>
+          </div>
+          <div class="explorable-body">
+            <div class="btn-row">
+              <button class="btn lab-btn" id="labParallelBtn" type="button">+ Simulate Parallel Subagent Write</button>
+              <button class="btn" id="labMetricBtn" type="button">+ Add Colliding Metric Keys (<code>cost</code>, <code>2026_fid</code>)</button>
+              <button class="btn warn-btn" id="labInvBtn" type="button">Invalidate <code>EXP-003</code></button>
+              <button class="btn" id="labToggleInvBtn" type="button">--include-invalidated: OFF</button>
+            </div>
+
+            <div class="op-log" id="labOpLog"></div>
+
+            <div class="lab-sim-grid">
+              <div class="sim-panel">
+                <div class="sim-panel-head">
+                  <span>1. NFS Ledger (<code>experiments/EXP-NNN/</code>)</span>
+                  <span class="mini-tag" id="labFileCount"></span>
+                </div>
+                <div class="sim-panel-body">
+                  <div class="file-list" id="labFiles"></div>
+                </div>
+              </div>
+
+              <div class="sim-panel">
+                <div class="sim-panel-head">
+                  <span>2. Local Cache Fingerprint (<code>/tmp/research-cache-&lt;uid&gt;/</code>)</span>
+                  <span class="mini-tag" id="labRebuildCount"></span>
+                </div>
+                <div class="sim-panel-body">
+                  <div class="fp-bar">
+                    <span id="labFpText"></span>
+                    <span class="fp-status hit" id="labFpStatus">CACHE HIT</span>
+                  </div>
+                  <div style="margin-top:10px; font-size:12px; color:var(--text-muted);">
+                    <strong>Dynamic <code>runs</code> columns synthesized:</strong>
+                  </div>
+                  <div id="labColBadges" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:7px;"></div>
+                </div>
+              </div>
+
+              <div class="sim-panel wide">
+                <div class="sim-panel-head">
+                  <span>3. SQLite <code>runs</code> Projection (<code>?mode=ro</code>)</span>
+                  <span class="mini-tag">schema v2</span>
+                </div>
+                <div class="sim-panel-body">
+                  <table class="data-table compact" id="labSqlTable"></table>
+                </div>
+              </div>
+
+              <div class="sim-panel wide">
+                <div class="sim-panel-head">
+                  <span>4. <code>lab table --rows method --val acc:mean_std --delta-vs method=baseline</code></span>
+                  <span class="mini-tag" id="labExcludedBadge"></span>
+                </div>
+                <div class="sim-panel-body">
+                  <table class="data-table compact" id="labPivotTable"></table>
+                  <div id="labPivotWarn"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.3 -->
+      <div class="subsection" id="ch2-3">
+        <h3>
+          <span class="sec-num">2.3</span>
+          Epistemic Hygiene Without Bureaucracy
+          <span class="src-badge">research/brief.py + store.py</span>
+        </h3>
+        <p>
+          In long research conversations, two subtle pathologies kill scientific rigor: <strong>quiet convention drift</strong> (forgetting why a split or metric was frozen three days ago) and <strong>confirmation bias</strong> (an agent that spent 80 turns building Method X rationalizes away an evaluation flaw when grading its own run).
+        </p>
+
+        <div class="card-grid-2">
+          <div class="info-card">
+            <h4>Append-Only Conventions (<code>decisions.md</code>)</h4>
+            <p>
+              Instead of forcing rigid YAML configs that humans stop updating, <code>lab decide &lt;scope&gt; "&lt;text&gt;"</code> appends one dated line to plain Markdown. When a convention changes, <code>--supersede MATCH</code> atomically tags matching active lines in the same <code>[scope]</code> with <code>[SUPERSEDED]</code>&mdash;preserving full history while <code>lab brief</code> hides superseded noise and notes the count omitted.
+            </p>
+          </div>
+          <div class="info-card">
+            <h4>Cold-Start Review (<code>lab review-context &lt;id&gt;</code>)</h4>
+            <p>
+              To break confirmation bias, <code>build_review_context()</code> extracts a standalone packet so a fresh reviewer (or human) never inherits the author's 100-turn chat. It assembles: (1) <code>charter.md</code>, (2) active decisions, (3) full target run metadata &amp; assumptions, (4) parent run summary + <strong>Param Changes vs Parent</strong> diff (flagging if parent was <code>invalidated</code>/<code>failed</code>), (5) peer thread history including failed/invalidated runs, and (6) <code>git.patch</code> or live <code>git diff HEAD</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <div class="callout-title">Automatic Measurement-Tampering Tripwire (<code>brief.py : _SENSITIVE_PATH_RE</code>)</div>
+          <p>
+            When assembling the code diff inside <code>lab review-context</code>, <code>brief.py</code> scans every modified file path against <code>_SENSITIVE_PATH_RE</code> (matching <code>eval</code>, <code>metric</code>, <code>score</code>, <code>bench</code>, <code>grader</code>, <code>judge</code>, <code>rubric</code>, <code>data</code>, <code>dataset</code>, <code>split</code>, <code>val</code>, <code>baseline</code>, <code>prompt</code>, <code>preprocess</code>). Any hit triggers an explicit <strong>WARNING &mdash; Eval / Metric / Data Files Touched</strong> callout right above the diff so accidental benchmark drift never slips into a claim run unnoticed.
+          </p>
+        </div>
+
+        <p>
+          <strong>Separating Ledger, Host Preconditions, and Heavy Outputs:</strong> On quota-limited NFS clusters, storing multi-GB checkpoints or videos inside <code>experiments/EXP-NNN/</code> fills <code>$HOME</code> immediately. <code>lab</code> enforces a clean three-way storage separation:
+        </p>
+
+        <div class="diagram-frame">
+          <svg viewBox="0 0 840 164" role="img" aria-label="Storage split across NFS ledger, host env.json, and local SSD output-dir">
+            <rect x="16" y="18" width="256" height="128" rx="9" class="svg-box-lab"/>
+            <text x="30" y="40" class="svg-title" font-size="12.5">Shared NFS Ledger (KB&ndash;MB)</text>
+            <text x="30" y="60" class="svg-mono-muted" font-size="11">&lt;git-common-dir&gt;/research/</text>
+            <text x="30" y="82" class="svg-sub" font-size="11.5">&bull; charter.md, decisions.md</text>
+            <text x="30" y="100" class="svg-sub" font-size="11.5">&bull; exp.json, params/metrics.json</text>
+            <text x="30" y="118" class="svg-sub" font-size="11.5">&bull; curves.jsonl, git.patch, tiny plots</text>
+            <text x="30" y="135" class="svg-sub" font-size="11">Visible on all cluster nodes.</text>
+
+            <rect x="292" y="18" width="256" height="128" rx="9" class="svg-box-elev"/>
+            <text x="306" y="40" class="svg-title" font-size="12.5">Host Preconditions (Per-Machine)</text>
+            <text x="306" y="60" class="svg-mono-muted" font-size="11">~/.config/research/env.json</text>
+            <text x="306" y="82" class="svg-sub" font-size="11.5">&bull; compute (skill/doc + cost_gate)</text>
+            <text x="306" y="100" class="svg-sub" font-size="11.5">&bull; storage (NFS vs scratch rules)</text>
+            <text x="306" y="118" class="svg-sub" font-size="11.5">&bull; telemetry (W&amp;B / offline lab ui)</text>
+            <text x="306" y="135" class="svg-sub" font-size="11">Never hardcodes queues in git repos.</text>
+
+            <rect x="568" y="18" width="256" height="128" rx="9" class="svg-box-amber"/>
+            <text x="582" y="40" class="svg-title" font-size="12.5">Bulk Outputs (GB&ndash;TB, Local/Fast)</text>
+            <text x="582" y="60" class="svg-mono-muted" font-size="11">--host vllab9 --output-dir /ssd/...</text>
+            <text x="582" y="82" class="svg-sub" font-size="11.5">&bull; Model checkpoints &amp; weights</text>
+            <text x="582" y="100" class="svg-sub" font-size="11.5">&bull; Full rollout videos &amp; raw shards</text>
+            <text x="582" y="118" class="svg-sub" font-size="11.5">&bull; Pointer recorded in exp.json</text>
+            <text x="582" y="135" class="svg-sub" font-size="11">Zero NFS quota bloat.</text>
+          </svg>
+          <div class="diagram-caption">Figure 2.2 &mdash; Keeping structured truth tiny on NFS while bulk tensors live on fast local/scratch disks via <code>--output-dir</code>.</div>
+        </div>
+      </div>
+
+      <!-- 2.4 -->
+      <div class="subsection" id="ch2-4">
+        <h3>
+          <span class="sec-num">2.4</span>
+          Zero-HTML Visual Primitives
+          <span class="src-badge">research/server.py + research/ui/index.html</span>
+        </h3>
+        <p>
+          Without visual conventions, agents repeatedly burn thousands of tokens writing throwaway one-off HTML dashboards that drift out of sync, break offline, or hardcode stale numbers. <code>lab ui</code> replaces custom dashboard generation with a <strong>convention-first file contract</strong> backed by a single stdlib read-only <code>ThreadingHTTPServer</code> (default <code>127.0.0.1:8765</code>, designed for <code>ssh -L 8765:localhost:8765 &lt;host&gt;</code>):
+        </p>
+
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Drop-In File inside <code>experiments/&lt;ID&gt;/</code></th>
+                <th>Server Route</th>
+                <th>What <code>lab ui</code> Renders Automatically</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>metrics.json</code> &amp; <code>table.csv</code></td>
+                <td><code>/api/experiments/&lt;id&gt;</code>, <code>/table</code></td>
+                <td>Structured parameter/metric cards, sortable per-run CSV tables, and cross-run pivots via <code>/api/table</code> (with Markdown/LaTeX/CSV export).</td>
+              </tr>
+              <tr>
+                <td><code>curves.jsonl</code></td>
+                <td><code>/api/experiments/&lt;id&gt;/curves</code></td>
+                <td>Interactive multi-series loss/accuracy charts with EMA smoothing and multi-run overlays.</td>
+              </tr>
+              <tr>
+                <td><code>samples.jsonl</code></td>
+                <td><code>/api/experiments/&lt;id&gt;/samples</code></td>
+                <td>Searchable qualitative side-by-side diff inspector (<code>input</code>, <code>baseline</code>, <code>output</code>, <code>ref</code>, <code>score</code>, <code>tags</code>).</td>
+              </tr>
+              <tr>
+                <td><code>artifacts/*</code> (+ optional <code>artifacts/grid.json</code>)</td>
+                <td><code>/api/experiments/&lt;id&gt;/artifact/&lt;rel&gt;</code></td>
+                <td>Responsive media grid, before/after image comparisons, and <code>.svg</code>/<code>.png</code>/<code>.mp4</code>/<code>.webm</code> galleries.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout lab">
+          <div class="callout-title">Security &amp; Streaming Mechanics Inside <code>research/server.py</code></div>
+          <ul>
+            <li><strong>Strictly read-only surface:</strong> Every non-<code>GET</code> verb (<code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>, <code>HEAD</code>, <code>OPTIONS</code>) returns <code>405 Method Not Allowed</code> with <code>Allow: GET</code>. The UI sets strict <code>Content-Security-Policy</code> (<code>default-src 'self'; object-src 'none'</code>), <code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: SAMEORIGIN</code>, and <code>Cache-Control: no-store</code>.</li>
+            <li><strong>Symlink-safe path traversal defense:</strong> <code>_handle_artifact()</code> rejects NUL bytes, backslashes, leading slashes, and <code>..</code> segments, resolves symlinks via <code>.resolve()</code>, and enforces <code>candidate.is_relative_to(artifacts_dir) and candidate != artifacts_dir</code>&mdash;returning <code>403 Forbidden</code> on any escape attempt.</li>
+            <li><strong>HTTP byte-range streaming:</strong> <code>_parse_byte_range()</code> parses <code>Range: bytes=start-end</code> and suffix <code>bytes=-N</code> headers, replying with <code>206 Partial Content</code>, <code>Accept-Ranges: bytes</code>, and <code>Content-Range</code> (or <code>416</code> on out-of-bounds ranges) so training videos scrub smoothly over SSH tunnels without re-downloading entire files.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 3 -->
+    <!-- ================================================================ -->
+    <section class="chapter" id="ch3">
+      <div class="chapter-header">
+        <div class="chapter-kicker swarm">Chapter 03 &mdash; Parallel Orchestration</div>
+        <h2><code>swarm</code> Primitives Under the Hood</h2>
+        <p class="chapter-deck">
+          How <code>swarm</code> runs mixed Cursor, Claude, Codex, and Agy workers in parallel without polluting your Main context window, mutating your dirty git working tree, wasting tokens on polling loops, or corrupting session files.
+        </p>
+      </div>
+
+      <!-- 3.1 -->
+      <div class="subsection" id="ch3-1">
+        <h3>
+          <span class="sec-num">3.1</span>
+          The Context Firewall: 3-Tier (<code>swarm</code>) vs. 2-Tier (<code>swarm-coord</code>)
+          <span class="src-badge">skills/swarm + skills/swarm-coord + cli.py</span>
+        </h3>
+        <p>
+          Parallelizing work across agents creates an asymmetric context problem: four workers debugging build failures, exchanging review comments, and running test suites easily generate <strong>40,000&ndash;100,000 tokens of transient churn</strong>. If all of that streams back into your Main interactive conversation, Main loses focus, forgets earlier decisions, and hits compaction early.
+        </p>
+        <p>
+          <code>swarm</code> makes the boundary explicit with two clean topologies&mdash;plus a clear rule for when <em>not</em> to swarm at all. Toggle below to compare exact context flow across the firewall:
+        </p>
+
+        <!-- Interactive Explorable 3: 3-Tier vs 2-Tier vs No-Swarm Toggle -->
+        <div class="explorable" id="expTier">
+          <div class="explorable-head">
+            <div class="explorable-title-wrap">
+              <span class="interactive-badge swarm">Interactive</span>
+              <span class="explorable-title">Topology &amp; Context-Firewall Comparator</span>
+            </div>
+            <div class="seg-tabs" id="tierTabs" role="tablist" aria-label="Swarm topology modes">
+              <button class="seg-tab active" data-tier="3tier" type="button">3-Tier (<code>swarm start</code>)</button>
+              <button class="seg-tab" data-tier="2tier" type="button">2-Tier (<code>swarm init</code>)</button>
+              <button class="seg-tab" data-tier="noswarm" type="button">When NOT to Swarm</button>
+            </div>
+          </div>
+          <div class="explorable-body" id="tierContent"></div>
+        </div>
+      </div>
+
+      <!-- 3.2 -->
+      <div class="subsection" id="ch3-2">
+        <h3>
+          <span class="sec-num">3.2</span>
+          Zero-Mutation Git Snapshotting &amp; Worktree Topology
+          <span class="src-badge">swarm/swarm_cli/git_ops.py</span>
+        </h3>
+        <p>
+          Most agent runners fail the moment you invoke them from a dirty working tree: either they refuse to start, silently ignore your uncommitted edits and untracked files, or run <code>git stash</code> / <code>git commit</code> right inside your active checkout&mdash;wrecking your staged hunks and IDE diff view.
+        </p>
+        <p>
+          <code>git_ops.py : snapshot_branch()</code> solves this cleanly with pure git plumbing and a temporary <code>GIT_INDEX_FILE</code>. If <code>git status --porcelain</code> is clean and <code>HEAD</code> exists, it takes a zero-cost fast path (<code>git branch swarm/&lt;id&gt; &lt;head_sha&gt;</code>). Otherwise, step through the exact 6 operations it runs without ever touching your working tree, real index, or stash:
+        </p>
+
+        <!-- Interactive Explorable 4: Git Plumbing Stepper -->
+        <div class="explorable" id="expGitStepper">
+          <div class="explorable-head">
+            <div class="explorable-title-wrap">
+              <span class="interactive-badge swarm">Interactive</span>
+              <span class="explorable-title"><code>snapshot_branch()</code> Git Plumbing Stepper</span>
+            </div>
+            <div class="btn-row">
+              <button class="btn" id="gitPrevBtn" type="button">&larr; Prev</button>
+              <button class="btn swarm-btn" id="gitNextBtn" type="button">Next &rarr;</button>
+              <button class="btn" id="gitAutoBtn" type="button">Auto-Play</button>
+            </div>
+          </div>
+          <div class="explorable-body">
+            <div class="step-pills" id="gitPills"></div>
+            <div id="gitStepNarrative"></div>
+            <div class="code-block" style="margin:12px 0;">
+              <div class="code-head">
+                <span id="gitCmdLabel">git_ops.py</span>
+                <span id="gitStepCounter"></span>
+              </div>
+              <pre id="gitCmdCode"></pre>
+            </div>
+            <div class="git-boxes" id="gitBoxes"></div>
+            <div class="invariant-strip" id="gitInvariants"></div>
+          </div>
+        </div>
+
+        <p>
+          Once branch <code>swarm/&lt;id&gt;</code> exists, <code>swarm</code> keeps all ephemeral checkouts off NFS under <code>${SWARM_WORKTREE_DIR:-/tmp/swarm-&lt;uid&gt;}/&lt;id&gt;/&lt;agent&gt;/</code> (mode <code>0700</code>), while shared board state lives in <code>&lt;git-common-dir&gt;/swarm/&lt;id&gt;/</code> (or <code>$XDG_STATE_HOME/swarm/</code> outside git):
+        </p>
+
+        <div class="diagram-frame">
+          <svg viewBox="0 0 840 278" role="img" aria-label="Swarm worktree topology comparing lead, write authors, shared verifier, and helpers">
+            <defs>
+              <marker id="arrSwarm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--swarm)"/>
+              </marker>
+            </defs>
+
+            <!-- Base snapshot branch -->
+            <rect x="260" y="14" width="320" height="50" rx="8" class="svg-box-swarm"/>
+            <text x="420" y="35" text-anchor="middle" class="svg-mono" font-size="12.5" font-weight="700">Integration Branch: swarm/&lt;id&gt;</text>
+            <text x="420" y="53" text-anchor="middle" class="svg-sub" font-size="11">Snapshotted HEAD + uncommitted + untracked files</text>
+
+            <!-- Lines down to 3 topologies -->
+            <path d="M 330 64 L 145 104" class="svg-line-swarm" marker-end="url(#arrSwarm)"/>
+            <path d="M 420 64 L 420 104" class="svg-line-swarm" marker-end="url(#arrSwarm)"/>
+            <path d="M 510 64 L 695 104" class="svg-line-swarm" marker-end="url(#arrSwarm)"/>
+
+            <!-- Author --write -->
+            <rect x="16" y="108" width="258" height="100" rx="8" class="svg-box-elev"/>
+            <text x="28" y="128" class="svg-title" font-size="12.5">Author (<tspan class="svg-mono">--write</tspan>)</text>
+            <text x="28" y="147" class="svg-mono-muted" font-size="10.8">branch: swarm/&lt;id&gt;-parser</text>
+            <text x="28" y="164" class="svg-mono-muted" font-size="10.8">wt: /tmp/swarm-&lt;uid&gt;/&lt;id&gt;/parser</text>
+            <text x="28" y="183" class="svg-sub" font-size="11">git worktree add -b from parent_branch.</text>
+            <text x="28" y="198" class="svg-sub" font-size="11">Edits &amp; commits in full isolation.</text>
+
+            <!-- Lead + Verifier shared -->
+            <rect x="291" y="108" width="258" height="100" rx="8" class="svg-box-elev"/>
+            <text x="303" y="128" class="svg-title" font-size="12.5">Lead + Read-Only Verifier</text>
+            <text x="303" y="147" class="svg-mono-muted" font-size="10.8">branch: swarm/&lt;id&gt; (shared)</text>
+            <text x="303" y="164" class="svg-mono-muted" font-size="10.8">wt: /tmp/swarm-&lt;uid&gt;/&lt;id&gt;/&lt;lead&gt;</text>
+            <text x="303" y="183" class="svg-sub" font-size="11">Omitting --write shares caller's wt.</text>
+            <text x="303" y="198" class="svg-sub" font-size="11">Verifier checks SHAs; never edits files.</text>
+
+            <!-- Helper inheritance -->
+            <rect x="566" y="108" width="258" height="100" rx="8" class="svg-box-elev"/>
+            <text x="578" y="128" class="svg-title" font-size="12.5">Worker-Spawned Helper</text>
+            <text x="578" y="147" class="svg-mono-muted" font-size="10.8">added_by: &lt;spawning-worker&gt;</text>
+            <text x="578" y="164" class="svg-mono-muted" font-size="10.8">inherits caller wt (or --write branch)</text>
+            <text x="578" y="183" class="svg-sub" font-size="11">Reports back to @&lt;added_by&gt;.</text>
+            <text x="578" y="198" class="svg-sub" font-size="11">Only caller (or lead) may kill it.</text>
+
+            <!-- Bottom teardown note -->
+            <rect x="16" y="224" width="808" height="44" rx="7" class="svg-box-lab"/>
+            <text x="30" y="243" class="svg-title" font-size="11.8">Why swarm kill &lt;name&gt; removes worktrees but keeps git branches (cli.py:_cmd_kill):</text>
+            <text x="30" y="259" class="svg-sub" font-size="11.2">Kills active PID, checks no other live agent shares the path (shared_wt), force-removes /tmp worktree, and leaves branch swarm/&lt;id&gt;-&lt;name&gt; intact for merging.</text>
+          </svg>
+          <div class="diagram-caption">Figure 3.1 &mdash; Ephemeral checkouts live on local <code>/tmp/swarm-&lt;uid&gt;</code>; branches and board state persist under <code>.git/</code>.</div>
+        </div>
+      </div>
+
+      <!-- 3.3 -->
+      <div class="subsection" id="ch3-3">
+        <h3>
+          <span class="sec-num">3.3</span>
+          The Shared Board Protocol: Doorbells, Not Broadcasts
+          <span class="src-badge">swarm/swarm_cli/board.py</span>
+        </h3>
+        <p>
+          All communication passes through one append-only JSONL file at <code>&lt;git-common-dir&gt;/swarm/&lt;id&gt;/board.jsonl</code>, serialized with an NFS-safe <code>os.mkdir</code> directory lock (<code>board.lock</code>, 30-second stale-mtime recovery) and <code>os.fsync()</code>. Each agent tracks a single integer in <code>cursors/&lt;agent&gt;</code>&mdash;the highest <code>seq</code> it has processed.
+        </p>
+        <p>
+          Three small rules in <code>board.py</code> prevent quadratic token blowups:
+        </p>
+        <ul>
+          <li><strong><code>@name</code> is a wakeup doorbell, never a CC:</strong> <code>matches_agent()</code> wakes an idle agent <em>only</em> when its name (or <code>@all</code>) appears in <code>mentions</code> (extracted with negative-lookbehind regex so emails like <code>user@host</code> never trigger false wakeups, and self-mentions are ignored). Every unmentioned agent stays <strong>asleep at 0 tokens</strong>.</li>
+          <li><strong>Skipped-range hints, not full transcripts:</strong> When an agent finally wakes, <code>unread_mentions()</code> hands it <em>only</em> the posts mentioning it plus a 1-line summary like <code>(3 unmentioned posts #3..#5)</code>. It never pays context tokens for side chatter it wasn't part of.</li>
+          <li><strong>Pass by reference (<code>#seq</code>):</strong> Workers cite earlier posts by sequence number (fetched on demand via <code>swarm read --seqs 3,7</code> without advancing their cursor), commit SHAs, or <code>$SWARM_DIR/artifacts/</code> paths&mdash;eliminating telephone-game summaries.</li>
+        </ul>
+
+        <!-- Interactive Explorable 5: 6-Message Board Trace Simulator -->
+        <div class="explorable" id="expBoardSim">
+          <div class="explorable-head">
+            <div class="explorable-title-wrap">
+              <span class="interactive-badge swarm">Interactive</span>
+              <span class="explorable-title">6-Message Board Trace: Who Sleeps (0 Tokens) vs. Who Wakes</span>
+            </div>
+            <div class="btn-row">
+              <button class="btn" id="boardPrevBtn" type="button">&larr; Prev Post</button>
+              <button class="btn swarm-btn" id="boardNextBtn" type="button">Next Post &rarr;</button>
+              <button class="btn" id="boardResetBtn" type="button">Reset</button>
+            </div>
+          </div>
+          <div class="explorable-body">
+            <div class="step-pills" id="boardPills"></div>
+            <div class="agent-roster" id="boardRoster"></div>
+            <div class="board-feed" id="boardFeed"></div>
+            <div class="callout swarm" id="boardInsight" style="margin:12px 0 0;"></div>
+            <div class="savings-bar" id="boardStats"></div>
+          </div>
+        </div>
+
+        <div class="callout swarm">
+          <div class="callout-title">Zero-Token Visual Observer: <code>swarm ui</code> (<code>swarm_cli/server.py</code> + <code>ui/index.html</code>)</div>
+          <p>
+            Mirroring <code>lab ui</code>'s offline read-only observer pattern on default port <code>8766</code> (never colliding with <code>lab ui</code> on <code>8765</code>; tunnel via <code>ssh -L 8766:localhost:8766 &lt;host&gt;</code>), <code>swarm ui [id] [--port 8766] [--steer] [--no-open]</code> passively renders the exact on-disk primitives maintained by <code>board.py</code> and <code>runner.py</code> at <strong>0 agent tokens</strong>:
+          </p>
+          <ul>
+            <li><strong>Passive file observation:</strong> Reads <code>meta.json</code> (augmented with live <code>os.kill(pid, 0)</code> <code>pid_alive</code>/<code>runner_alive</code> probes), polls <code>board.jsonl</code> incrementally via <code>GET /api/runs/&lt;id&gt;/board?since=N</code>, displays every agent's <code>cursors/*</code> progress, and serves <code>brief.md</code>, <code>report.md</code>, bounded <code>logs/&lt;agent&gt;.log</code> tails (<code>?tail=200</code>), and <code>artifacts/*</code> in a 100% offline SPA with clickable <code>#N</code> jump-links.</li>
+            <li><strong>Read-only security &amp; safe opt-in <code>--steer</code>:</strong> Strictly <code>GET</code>/<code>HEAD</code> by default (<code>405 Method Not Allowed</code> on <code>POST</code>/<code>PUT</code>/<code>PATCH</code>/<code>DELETE</code>), with strict <code>is_relative_to()</code> + symlink confinement (<code>403</code>) on <code>run_id</code>, logs, and artifacts plus sandbox CSP and HTTP <code>Range</code> streaming. Passing <code>--steer</code> enables <code>POST /api/runs/&lt;id&gt;/post</code>, which appends safely through <code>board.post_message()</code> under <code>board.lock</code> without ever racing on backend session files.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 3.4 -->
+      <div class="subsection" id="ch3-4">
+        <h3>
+          <span class="sec-num">3.4</span>
+          The Runner Loop, Mixed Backends &amp; Safe Failure Modes
+          <span class="src-badge">swarm/swarm_cli/runner.py + backends.py + config.py</span>
+        </h3>
+        <p>
+          Unlike heavy multi-agent platforms, <code>swarm</code> runs <strong>zero persistent background daemon</strong> across repos. Each run spawns one lightweight detached Python process (<code>start_new_session=True</code>) recording <code>runner_pid</code> and <code>runner_pgid</code> in <code>meta.json</code>. It polls every <code>0.15s</code>, dispatches at most one concurrent turn per agent (parallel across agents), exports <code>SWARM_DIR</code>, <code>SWARM_AGENT</code>, <code>SWARM_RUN_ID</code>, <code>SWARM_WORKTREE</code>, and <code>SWARM_BRANCH</code>, and exits as soon as the run finishes, fails, or stops.
+        </p>
+
+        <div class="diagram-frame">
+          <svg viewBox="0 0 840 202" role="img" aria-label="Per-run runner loop dispatching mixed headless CLI backends">
+            <defs>
+              <marker id="arrRun" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--swarm)"/>
+              </marker>
+            </defs>
+
+            <rect x="14" y="18" width="150" height="74" rx="8" class="svg-box-elev"/>
+            <text x="26" y="40" class="svg-title" font-size="11.5">1. Reap Exits</text>
+            <text x="26" y="57" class="svg-sub" font-size="10.5">Parse chat_id from</text>
+            <text x="26" y="71" class="svg-sub" font-size="10.5">JSON/JSONL stdout;</text>
+            <text x="26" y="85" class="svg-sub" font-size="10.5">advance cursor if rc=0</text>
+
+            <line x1="164" y1="55" x2="184" y2="55" class="svg-line-swarm" marker-end="url(#arrRun)"/>
+
+            <rect x="188" y="18" width="150" height="74" rx="8" class="svg-box-elev"/>
+            <text x="200" y="40" class="svg-title" font-size="11.5">2. Check End</text>
+            <text x="200" y="57" class="svg-sub" font-size="10.5">External stop/finish?</text>
+            <text x="200" y="71" class="svg-sub" font-size="10.5">3-tier report.md non-</text>
+            <text x="200" y="85" class="svg-sub" font-size="10.5">empty? Prune &amp; exit 0</text>
+
+            <line x1="338" y1="55" x2="358" y2="55" class="svg-line-swarm" marker-end="url(#arrRun)"/>
+
+            <rect x="362" y="18" width="218" height="74" rx="8" class="svg-box-swarm"/>
+            <text x="374" y="40" class="svg-title" font-size="11.5">3. Dispatch Unread @mentions</text>
+            <text x="374" y="57" class="svg-sub" font-size="10.5">&le;1 turn/agent; pre-allocate session</text>
+            <text x="374" y="71" class="svg-sub" font-size="10.5">Turn 1: prelude+brief; Turn 2+: delta</text>
+            <text x="374" y="85" class="svg-sub" font-size="10.5">Popen(..., shell=False) + fuse check</text>
+
+            <line x1="580" y1="55" x2="600" y2="55" class="svg-line-swarm" marker-end="url(#arrRun)"/>
+
+            <rect x="604" y="18" width="222" height="74" rx="8" class="svg-box-amber"/>
+            <text x="616" y="40" class="svg-title" font-size="11.5">4. Safety &amp; Stall Guard</text>
+            <text x="616" y="57" class="svg-sub" font-size="10.5">rc&ne;0 &rarr; [system] @owner (no retry)</text>
+            <text x="616" y="71" class="svg-sub" font-size="10.5">max-turns &rarr; pause + 1 orch grace</text>
+            <text x="616" y="85" class="svg-sub" font-size="10.5">all-idle &rarr; fire once per head seq</text>
+
+            <!-- Loop back arrow -->
+            <path d="M 715 92 L 715 118 L 89 118 L 89 96" class="svg-line" stroke-dasharray="5 3" marker-end="url(#arrRun)"/>
+            <text x="410" y="113" text-anchor="middle" class="svg-mono-muted" font-size="10.5">sleep(0.15s) &mdash; zero LLM tokens spent while all agents idle</text>
+
+            <!-- Mixed backend strip -->
+            <rect x="14" y="136" width="812" height="54" rx="8" class="svg-box"/>
+            <text x="28" y="156" class="svg-title" font-size="11.5">Mixed-Backend Worker Turns in One Run (backends.py):</text>
+            <text x="28" y="176" class="svg-mono-muted" font-size="11">orchestrator: claude (opus)  |  parser: codex  |  verifier: cursor-agent  |  docs: agy   &mdash;   all talking on one board.jsonl</text>
+          </svg>
+          <div class="diagram-caption">Figure 3.2 &mdash; One disposable PGID runner loop coordinates heterogeneous agent CLIs with native session resumption.</div>
+        </div>
+
+        <p>
+          Because each worker stores its own <code>backend</code>, <code>model</code>, and native <code>chat_id</code> in <code>meta.json</code>, you can freely mix backends within one swarm. Every turn executes with <code>shell=False</code> via <code>backends.py : build_turn_command()</code>:
+        </p>
+
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Backend</th>
+                <th>Binary &amp; Env Override</th>
+                <th>Session Pre-Alloc &amp; Extraction Keys</th>
+                <th>Headless Turn Transport</th>
+                <th>Post-Stop Takeover Command</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>cursor</code> <span class="mini-tag">default</span></td>
+                <td><code>cursor-agent</code> / <code>agent</code> (<code>SWARM_CURSOR_CMD</code>, <code>SWARM_AGENT_CMD</code>)</td>
+                <td><code>create-chat</code> &rarr; <code>session_id</code>, <code>chat_id</code></td>
+                <td><code>-p --force --trust --approve-mcps --workspace &lt;wt&gt; --add-dir &lt;dir&gt; --output-format json --resume &lt;id&gt; -- &lt;prompt&gt;</code></td>
+                <td><code>cursor-agent --workspace &lt;wt&gt; --resume &lt;id&gt;</code></td>
+              </tr>
+              <tr>
+                <td><code>claude</code></td>
+                <td><code>claude</code> (<code>SWARM_CLAUDE_CMD</code>)</td>
+                <td>UUIDv4 pre-alloc &rarr; <code>session_id</code></td>
+                <td>Turn 1: <code>--session-id &lt;id&gt;</code>; Turn 2+: <code>--resume &lt;id&gt;</code> with <code>-p --dangerously-skip-permissions --output-format json --add-dir &lt;dir&gt;</code></td>
+                <td><code>cd &lt;wt&gt; &amp;&amp; claude --resume &lt;id&gt;</code></td>
+              </tr>
+              <tr>
+                <td><code>codex</code></td>
+                <td><code>codex</code> (<code>SWARM_CODEX_CMD</code>)</td>
+                <td>Extracted on turn 1 &rarr; <code>thread_id</code>, <code>session_id</code></td>
+                <td>Turn 1: <code>exec ... -C &lt;wt&gt; --add-dir &lt;dir&gt; --json -</code>; Turn 2+: <code>exec resume ... &lt;id&gt; -</code> (prompt via <strong>stdin</strong>)</td>
+                <td><code>cd &lt;wt&gt; &amp;&amp; codex resume &lt;id&gt;</code></td>
+              </tr>
+              <tr>
+                <td><code>agy</code></td>
+                <td><code>agy</code> (<code>SWARM_AGY_CMD</code>)</td>
+                <td>Extracted on turn 1 &rarr; <code>conversation_id</code>, <code>session_id</code></td>
+                <td><code>--dangerously-skip-permissions --output-format json --add-dir &lt;dir&gt; [--resume &lt;id&gt;] -p=&lt;prompt&gt;</code></td>
+                <td><code>cd &lt;wt&gt; &amp;&amp; agy --resume &lt;id&gt;</code></td>
+              </tr>
+              <tr>
+                <td><code>mock</code></td>
+                <td>Built-in <code>--mock-turn</code> (<code>SWARM_MOCK_CMD</code>)</td>
+                <td><code>mock-&lt;hex8&gt;</code> &rarr; all keys</td>
+                <td>Prompt via stdin; deterministic zero-LLM integration tests</td>
+                <td><code>cd &lt;wt&gt; &amp;&amp; mock --resume &lt;id&gt;</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout swarm">
+          <div class="callout-title">Role/Backend Defaults &amp; Cross-Backend Non-Leak Safety (<code>swarm_cli/config.py</code> + <code>swarm config</code>)</div>
+          <p>
+            Mixing backends introduces a subtle trap: if your run defaults to <code>cursor</code> with a Cursor slug (shipped <code>swarm/config.json</code> sets <code>orchestrator</code> &rarr; <code>cursor</code> / <code>gemini-4-neon-xhigh</code> and <code>worker</code> &rarr; <code>cursor</code> / <code>gpt-6.3-astra-xhigh</code>), blindly forwarding that model string when you add a <code>--backend codex</code> or <code>--backend claude</code> worker would crash the foreign CLI. <code>config.py</code> prevents this with a two-layer config and strict backend-match guards:
+          </p>
+          <ul>
+            <li><strong>Two-layer deep merge &amp; precedence:</strong> Shipped <code>swarm/config.json</code> is deep-merged with user/host overrides at <code>${SWARM_CONFIG_FILE:-~/.config/swarm/config.json}</code> (managed atomically via <code>swarm config show|path|set</code>). Resolution follows CLI flags (<code>--backend</code>/<code>--model</code> for orchestrator, <code>--worker-backend</code>/<code>--worker-model</code> for workers) &gt; <code>SWARM_&lt;ROLE&gt;_*</code> &gt; <code>SWARM_*</code> &gt; role config &gt; per-backend fallback &gt; CLI default (<code>""</code>).</li>
+            <li><strong>Cross-backend non-leak invariant:</strong> <code>resolve_role()</code> uses <code>roles.&lt;r&gt;.model</code> <em>only</em> when the resolved backend matches the role's configured backend; <code>_merge_config_layers()</code> clears stale models when a user override switches a role's backend; and <code>resolve_add_worker()</code> inherits <code>meta.worker_model</code> <em>only</em> when <code>resolved_backend == meta.worker_backend</code>, falling back to <code>backends[resolved_backend].model</code> (or <code>""</code>) otherwise&mdash;never leaking one CLI's slug into another.</li>
+          </ul>
+        </div>
+
+        <div class="card-grid-2">
+          <div class="info-card">
+            <h4>Why Failures Surface Instead of Silent Retries</h4>
+            <p>
+              When a worker exits non-zero, <code>runner.py</code> marks <code>state="failed"</code>, records <code>failed_at_seq=head_seq</code> (blocking infinite re-dispatch on the same message), and posts <code>[system] @&lt;owner-or-lead&gt;</code> with the last 20 lines of stderr/stdout. Similarly, hitting <code>--max-turns</code> (default <code>100</code>) pauses workers and gives a 3-tier orchestrator exactly <strong>one grace turn</strong> to write <code>report.md</code> before stopping cleanly; and all-idle stalls fire once per board head <code>seq</code> so deadlocks never hang silently.
+            </p>
+          </div>
+          <div class="info-card">
+            <h4>Clean Teardown Without Deleting Work</h4>
+            <p>
+              In 3-tier mode, writing a non-empty <code>$SWARM_DIR/report.md</code> signals completion: the runner terminates remaining workers, calls <code>prune_run_worktrees()</code> to delete ephemeral <code>/tmp/swarm-&lt;uid&gt;/&lt;id&gt;/</code> checkouts, and marks <code>status="done"</code> while preserving branch <code>swarm/&lt;id&gt;</code>. In 2-tier mode, <code>swarm finish [id]</code> performs the exact same safe teardown on demand.
+            </p>
+          </div>
+        </div>
+
+        <div class="callout danger">
+          <div class="callout-title">Critical Safety Invariant: Never Run Concurrent <code>--resume</code></div>
+          <p>
+            While a swarm runner is active, it owns every worker's native backend session store (SQLite chat DBs, JSONL session logs, writer locks). Attaching an interactive <code>--resume</code> session to a live worker races with the runner and corrupts conversation state. Always split live steering from interactive takeover:
+          </p>
+          <ul>
+            <li><strong>Live steering (run active):</strong> Use one-way <code>swarm post [id] "@orchestrator ..."</code> (or <code>swarm ui --steer</code>) &mdash; both append through <code>board.post_message()</code> and the runner serializes delivery cleanly onto the next turn.</li>
+            <li><strong>Interactive takeover (abort &amp; take over):</strong> Run <code>swarm stop [id]</code> first. It sends <code>SIGTERM</code> &rarr; 2.0s grace &rarr; <code>SIGKILL</code> to the entire <code>runner_pgid</code> process group (<code>os.killpg</code>), marks the run <code>stopped</code>, and prints the exact safe per-backend resume command for every worker.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 4 -->
+    <!-- ================================================================ -->
+    <section class="chapter" id="ch4">
+      <div class="chapter-header">
+        <div class="chapter-kicker os">Chapter 04 &mdash; Synthesis</div>
+        <h2>How <code>rex</code> + <code>lab</code> + <code>swarm</code> Compose Into One Research OS</h2>
+        <p class="chapter-deck">
+          None of the three layers duplicates the others. Each owns one orthogonal axis&mdash;Execution Resilience, Parallel Orchestration, and Epistemic Memory&mdash;connected through standard POSIX files and git branches.
+        </p>
+      </div>
+
+      <div class="subsection" id="ch4-arch">
+        <h3><span class="sec-num">4.1</span> Three Orthogonal Layers, Zero Overlap</h3>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 840 278" role="img" aria-label="Three-layer Research OS diagram showing Rex, Swarm, and Lab">
+            <!-- Layer 3: lab -->
+            <rect x="18" y="16" width="804" height="72" rx="10" class="svg-box-lab"/>
+            <text x="34" y="39" class="svg-title" font-size="13.5">Layer 3: lab &mdash; Epistemic Memory (Durable Across Months &amp; 100 Worktrees)</text>
+            <text x="34" y="58" class="svg-sub" font-size="11.8">Owns: charter.md, decisions.md, atomic EXP-NNN ledger (&lt;git-common-dir&gt;/research/), local SQLite cache, review-context, offline lab ui.</text>
+            <text x="34" y="76" class="svg-mono-muted" font-size="11">Does NOT manage terminals, spawn subagents, or hold multi-TB checkpoints (--output-dir pointers only).</text>
+
+            <!-- Connectors -->
+            <text x="420" y="104" text-anchor="middle" class="svg-mono-muted" font-size="11">&uarr; workers &amp; Main log runs atomically via lab new / lab log / lab review-context &darr;</text>
+
+            <!-- Layer 2: swarm -->
+            <rect x="18" y="114" width="804" height="72" rx="10" class="svg-box-swarm"/>
+            <text x="34" y="137" class="svg-title" font-size="13.5">Layer 2: swarm &mdash; Parallel Orchestration (Ephemeral Multi-CLI Bursts)</text>
+            <text x="34" y="156" class="svg-sub" font-size="11.8">Owns: zero-mutation swarm/&lt;id&gt; snapshots, isolated /tmp worktrees, @mention doorbell board, mixed cursor/claude/codex/agy runner, report.md firewall.</text>
+            <text x="34" y="174" class="svg-mono-muted" font-size="11">Does NOT persist across runs (disposable runner PGID) or track scientific lineage across weeks.</text>
+
+            <!-- Connectors -->
+            <text x="420" y="202" text-anchor="middle" class="svg-mono-muted" font-size="11">&uarr; Main session &amp; swarm watch split panes stay alive inside persistent terminals &darr;</text>
+
+            <!-- Layer 1: rex -->
+            <rect x="18" y="212" width="804" height="54" rx="10" class="svg-box-rex"/>
+            <text x="34" y="235" class="svg-title" font-size="13.5">Layer 1: rex &mdash; Execution Resilience (Survives SSH Drops, Reboots &amp; Restarts)</text>
+            <text x="34" y="254" class="svg-sub" font-size="11.8">Owns: systemd/launchd persistent server (ConditionHost= on NFS), local Unix socket, agent_keeper.lua session-ID tracking &amp; safe post-restart resume.</text>
+          </svg>
+          <div class="diagram-caption">Figure 4.1 &mdash; Three cleanly decoupled layers. Remove any one and the other two still work standalone.</div>
+        </div>
+      </div>
+
+      <div class="subsection" id="ch4-campaign">
+        <h3><span class="sec-num">4.2</span> One Real Multi-GPU PhD Campaign, End to End</h3>
+        <p>
+          Picture an overnight architecture ablation on a shared 8-GPU node (<code>vllab9</code>) with NFS <code>$HOME</code> and local <code>/ssd/scratch</code>:
+        </p>
+
+        <div class="timeline">
+          <div class="tl-item">
+            <span class="tl-dot rex" aria-hidden="true"></span>
+            <div class="tl-head">
+              <span class="layer-tag rex">rex</span>
+              <strong>1. Open a resilient Main workspace over SSH</strong>
+            </div>
+            <p style="margin:0; font-size:13.5px; color:var(--text-muted);">
+              Your Main coding agent runs inside a <code>rex</code> session managed by <code>systemd --user</code> + linger (scoped to <code>ConditionHost=vllab9</code> so other NFS nodes don't collide). <code>agent_keeper.lua</code> records the agent's exact session ID into host-isolated <code>state.json</code>. If your laptop sleeps or the server restarts at 3 a.m., Rex restores the pane and resumes your agent cleanly without double-launching.
+            </p>
+          </div>
+
+          <div class="tl-item">
+            <span class="tl-dot lab" aria-hidden="true"></span>
+            <div class="tl-head">
+              <span class="layer-tag lab">lab</span>
+              <strong>2. Orient in 1 second with <code>lab brief</code></strong>
+            </div>
+            <p style="margin:0; font-size:13.5px; color:var(--text-muted);">
+              Main runs <code>lab brief</code> and immediately sees the Charter, frozen evaluation conventions from <code>decisions.md</code>, host cost gate (<code>&gt; 2 GPU-hours</code> from <code>~/.config/research/env.json</code>), the 2 active worktrees out of 40, and yesterday's baseline <code>EXP-018</code> (<code>acc=0.812</code>).
+            </p>
+          </div>
+
+          <div class="tl-item">
+            <span class="tl-dot swarm" aria-hidden="true"></span>
+            <div class="tl-head">
+              <span class="layer-tag swarm">swarm</span>
+              <strong>3. Burst into isolated parallel implementation behind a context firewall</strong>
+            </div>
+            <p style="margin:0; font-size:13.5px; color:var(--text-muted);">
+              You have uncommitted config tweaks in Main. You launch a 3-tier <code>swarm start --brief -</code> asking for a new gated-attention block, unit tests, and an ablation launcher. <code>snapshot_branch()</code> captures your dirty tree onto <code>swarm/&lt;id&gt;</code> via a temp index without touching Main. You observe live via <code>swarm watch</code> in a Rex split pane or <code>swarm ui --port 8766 --no-open</code> over SSH (0 Main tokens) while a <code>codex</code> author and <code>claude</code> author work in isolated <code>/tmp/swarm-&lt;uid&gt;</code> worktrees and hand off directly to a read-only <code>cursor</code> verifier via <code>@verifier</code>.
+            </p>
+          </div>
+
+          <div class="tl-item">
+            <span class="tl-dot lab" aria-hidden="true"></span>
+            <div class="tl-head">
+              <span class="layer-tag lab">lab</span>
+              <strong>4. Cold-start review before burning 8 GPUs</strong>
+            </div>
+            <p style="margin:0; font-size:13.5px; color:var(--text-muted);">
+              The orchestrator lands verified branches onto <code>swarm/&lt;id&gt;</code> and writes <code>report.md</code>, tearing down ephemeral worktrees automatically. Main reads <em>only</em> <code>swarm result</code>, registers <code>EXP-019..021</code> (3 seeds) via <code>lab new</code> with <code>--parent EXP-018 --output-dir /ssd/scratch/exp-019</code> (then attaches any dirty diff via <code>lab log EXP-019 --capture-patch</code>), and runs <code>lab review-context EXP-019</code>. The cold-start packet confirms zero eval/data files were touched before launching the 8-GPU claim sweep.
+            </p>
+          </div>
+
+          <div class="tl-item">
+            <span class="tl-dot lab" aria-hidden="true"></span>
+            <div class="tl-head">
+              <span class="layer-tag lab">lab</span>
+              <strong>5. Lock-free multi-seed logging &amp; offline visual analysis</strong>
+            </div>
+            <p style="margin:0; font-size:13.5px; color:var(--text-muted);">
+              All 3 GPU jobs finish and write <code>metrics.json</code> + <code>curves.jsonl</code> atomically to NFS (zero lock contention). Next morning, <code>lab table --rows method --val acc:mean_std --delta-vs method=baseline --format latex</code> rebuilds the local <code>/tmp</code> SQLite cache in milliseconds, verifies balanced <code>n=3</code> seeds, and prints a camera-ready LaTeX table&mdash;while <code>lab ui --port 8765 --no-open</code> streams rollout videos via HTTP <code>Range</code> over your SSH tunnel.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="subsection" id="ch4-cheat">
+        <h3><span class="sec-num">4.3</span> Mental Model Cheat Card</h3>
+        <p>
+          Keep these twelve one-sentence invariants in your head and every CLI flag in the entire repo becomes obvious from first principles:
+        </p>
+
+        <div class="cheat-grid">
+          <div class="cheat-item">
+            <div class="cheat-prim"><code>&lt;git-common-dir&gt;/research/</code></div>
+            <p class="cheat-desc">Anchors one shared experiment ledger inside git's common metadata so 100 worktrees see one truth while keeping <code>git status</code> 100% clean.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim"><code>os.mkdir()</code> + <code>os.replace()</code></div>
+            <p class="cheat-desc">Turns NFS into a lock-free, daemon-free passive blackboard where concurrent workers claim unique <code>EXP-NNN</code> IDs and write JSON without partial reads.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim"><code>/tmp/research-cache-&lt;uid&gt;/*.sqlite</code></div>
+            <p class="cheat-desc">Moves SQLite off NFS onto disposable local storage, rebuilding atomically on fingerprint changes with <code>p_</code>/<code>m_</code>/<code>l_</code> collision-safe columns.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim"><code>lab table</code> &amp; <code>invalidated</code></div>
+            <p class="cheat-desc">Never erases failed history; excludes <code>invalidated</code> runs by default and shouts automatically when pivot cells compare uneven seed counts.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim"><code>decisions.md --supersede</code></div>
+            <p class="cheat-desc">Keeps evaluation conventions append-only and auditable&mdash;retiring old rules with <code>[SUPERSEDED]</code> instead of deleting institutional memory.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim"><code>lab review-context &lt;id&gt;</code></div>
+            <p class="cheat-desc">Breaks 100-turn confirmation bias by handing a fresh reviewer the charter, parent param diff, thread failures, and an automatic eval/data file tripwire.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim"><code>lab ui</code> &amp; <code>swarm ui</code> (read-only observers)</div>
+            <p class="cheat-desc">Render structured experiment drops (<code>:8765</code>) and live swarm boards/cursors/logs (<code>:8766</code>, opt-in <code>--steer</code>) at 0 agent tokens with strict traversal guards and <code>Range</code> streaming.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim"><code>report.md</code> Context Firewall</div>
+            <p class="cheat-desc">Insulates Main's attention window behind a disposable 3-tier orchestrator so 50k tokens of worker churn collapse into one concise deliverable.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim">Temp <code>GIT_INDEX_FILE</code> Snapshot</div>
+            <p class="cheat-desc">Captures tracked edits and untracked files onto <code>swarm/&lt;id&gt;</code> via <code>write-tree</code> + <code>commit-tree</code> without mutating Main's tree, index, or stash.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim"><code>@name</code> Doorbells &amp; <code>#seq</code> Refs</div>
+            <p class="cheat-desc">Keeps idle workers asleep at zero tokens, wakes only the next peer in a handoff, and cites posts by <code>#seq</code> instead of copy-pasting transcripts.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim">No Concurrent <code>--resume</code></div>
+            <p class="cheat-desc">Prevents session-store corruption: steer live runs via <code>swarm post</code>, and only attach interactive <code>--resume</code> after <code>swarm stop</code> kills the runner PGID.</p>
+          </div>
+          <div class="cheat-item">
+            <div class="cheat-prim"><code>rex</code> + <code>agent_keeper.lua</code></div>
+            <p class="cheat-desc">Provides host-isolated terminal and session-ID persistence across SSH disconnects and reboots so long research campaigns never die with your laptop.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>Self-contained offline explainer &middot; zero external dependencies</span>
+      <a class="back-link" href="./index.html">&larr; Back to 5-Minute Docs</a>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =====================================================================
+   * 0. Theme Toggle, Mobile Drawer, Scroll Progress & Scroll-Spy
+   * ===================================================================== */
+  var themeBtn = document.getElementById("themeBtn");
+  var themeIcon = document.getElementById("themeIcon");
+  var themeLabel = document.getElementById("themeLabel");
+
+  function syncThemeUI() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    themeIcon.innerHTML = dark ? "&#9728;" : "&#9789;";
+    themeLabel.textContent = dark ? "Light" : "Dark";
+  }
+  syncThemeUI();
+
+  themeBtn.addEventListener("click", function () {
+    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("dotfiles-docs-theme", next); } catch (_) {}
+    syncThemeUI();
+  });
+
+  var menuBtn = document.getElementById("menuBtn");
+  var sidebar = document.getElementById("sidebar");
+  var backdrop = document.getElementById("drawerBackdrop");
+
+  function closeDrawer() {
+    sidebar.classList.remove("open");
+    backdrop.classList.remove("open");
+  }
+  menuBtn.addEventListener("click", function () {
+    sidebar.classList.toggle("open");
+    backdrop.classList.toggle("open");
+  });
+  backdrop.addEventListener("click", closeDrawer);
+  sidebar.addEventListener("click", function (ev) {
+    if (ev.target && ev.target.tagName === "A") closeDrawer();
+  });
+
+  var progressFill = document.getElementById("progressFill");
+  var spyLinks = Array.prototype.slice.call(sidebar.querySelectorAll("a[href^='#']"));
+  var spyTargets = spyLinks
+    .map(function (a) {
+      var id = a.getAttribute("href").slice(1);
+      var el = document.getElementById(id);
+      return el ? { link: a, el: el, id: id } : null;
+    })
+    .filter(Boolean);
+
+  function onScroll() {
+    var doc = document.documentElement;
+    var maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+    var pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
+    progressFill.style.width = pct.toFixed(1) + "%";
+
+    var offset = window.scrollY + 120;
+    var activeId = spyTargets.length ? spyTargets[0].id : "";
+    for (var i = 0; i < spyTargets.length; i++) {
+      if (spyTargets[i].el.offsetTop <= offset) {
+        activeId = spyTargets[i].id;
+      }
+    }
+    for (var j = 0; j < spyTargets.length; j++) {
+      var isAct = spyTargets[j].id === activeId;
+      spyTargets[j].link.classList.toggle("active", isAct);
+    }
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  onScroll();
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* =====================================================================
+   * 1. Chapter 1: Wrangling vs. Timeless Primitives Interactive Matrix
+   * ===================================================================== */
+  var WRANGLE_DATA = [
+    {
+      id: "state",
+      label: "State Tracking",
+      failure: "Concurrent training jobs or subagents overwrite a shared JSON/SQLite file on NFS, leaving truncated files or locked DBs.",
+      rotTitle: "Central framework DB or chat-only memory",
+      rotDesc: "Stores experiment state inside a monolithic SQLite DB on NFS $HOME, a heavy remote server, or agent chat summaries that evaporate on compaction.",
+      rotWhy: "Rots because locks break across cluster nodes, schemas lag behind new experiments, and stronger models still cannot recover lost chat context.",
+      scaleTitle: "Per-run atomic POSIX dirs + disposable local SQLite",
+      scaleDesc: "Write truth lives in experiments/EXP-NNN/ claimed via atomic os.mkdir() and written via fsync + os.replace(). Queries hit a local /tmp SQLite cache rebuilt on fingerprint change.",
+      scaleInv: "Zero locks on NFS, zero daemon, zero schema migration ceremony."
+    },
+    {
+      id: "worktree",
+      label: "Worktree Management",
+      failure: "Two parallel workers edit the same file, or an agent runs git stash / git commit inside Main and scrambles your active diff.",
+      rotTitle: "Shared checkout or mutating auto-stash scripts",
+      rotDesc: "Runs all agents inside one directory with prompt instructions like 'be careful not to overwrite each other' or stashes user work behind the scenes.",
+      rotWhy: "Rots because parallel edits race physically regardless of model IQ, and stashing silently breaks IDEs, watchers, and partial staging areas.",
+      scaleTitle: "Temp GIT_INDEX_FILE snapshot + isolated /tmp worktrees",
+      scaleDesc: "swarm snapshots dirty + untracked state onto swarm/<id> via a temp index (write-tree + commit-tree) without touching Main, then gives each --write author an isolated /tmp worktree.",
+      scaleInv: "Main working tree, real index, and stash remain 100% untouched."
+    },
+    {
+      id: "comms",
+      label: "Subagent Communication",
+      failure: "Agents burn tokens polling for status, wake on irrelevant broadcasts, or play telephone by re-summarizing long logs into every handoff.",
+      rotTitle: "Chat-room broadcasts & polling loops",
+      rotDesc: "Every agent receives every message in a shared thread, or wakes on a timer to ask 'are you done yet?' while copying prior answers verbatim.",
+      rotWhy: "Rots quadratically: N agents exchanging M messages cause O(N*M) wasted turns and context bloat even with frontier reasoning models.",
+      scaleTitle: "Append-only board + @name doorbells + #seq refs",
+      scaleDesc: "Idle workers sleep at 0 tokens. Only @name (or @all) wakes a worker, delivering unread mentions plus a skipped-range hint. Prior posts are cited by #seq.",
+      scaleInv: "O(1) targeted wakeups, zero-token sleep, lossless pass-by-reference."
+    },
+    {
+      id: "metrics",
+      label: "Metric Aggregation",
+      failure: "Agents re-scrape stdout logs with fragile regexes, silently average 3 baseline seeds against 1 candidate seed, or forget to exclude buggy runs.",
+      rotTitle: "Ad-hoc log scraping & hand-typed Markdown tables",
+      rotDesc: "Prompts the LLM to grep log files and paste numbers into a README table whenever the user asks for an ablation summary.",
+      rotWhy: "Rots from silent transcription bugs, stale invalidated runs sneaking into averages, and hidden sample-size mismatches.",
+      scaleTitle: "Emit metrics.json once + schema-aware lab table",
+      scaleDesc: "Scripts emit metrics.json directly; lab table pivots across seeds (mean +/- std), excludes invalidated runs by default, computes --delta-vs, and warns on uneven n.",
+      scaleInv: "Single source of truth from JSON -> SQLite -> Markdown/LaTeX/CSV."
+    },
+    {
+      id: "review",
+      label: "Quality Review",
+      failure: "An agent that spent 90 turns building a method unconsciously edits an eval threshold or rationalizes away a confounder when self-reviewing.",
+      rotTitle: "Self-critique prompt at the end of a 100-turn chat",
+      rotDesc: "Asks the same saturated conversation to 'double-check your own work carefully' before launching an expensive multi-node run.",
+      rotWhy: "Rots because sunk-cost context biases even top models; the conversation already contains 50k tokens arguing why the approach should work.",
+      scaleTitle: "Cold-start review-context + independent read-only verifier",
+      scaleDesc: "lab review-context builds a fresh packet with charter, parent param diffs, and an automatic eval/data diff tripwire; swarm pairs --write authors with read-only verifiers.",
+      scaleInv: "Structural separation between author context and verification judgment."
+    }
+  ];
+
+  var wrangleIdx = 0;
+  var wrangleShowAll = false;
+  var wrangleTabs = document.getElementById("wrangleTabs");
+  var wrangleDisplay = document.getElementById("wrangleDisplay");
+  var wrangleViewBtn = document.getElementById("wrangleViewBtn");
+
+  function renderWrangleCard(item) {
+    return (
+      '<div style="font-size:13px; color:var(--text-muted); margin-top:10px;"><strong>Failure Mode:</strong> ' + escHtml(item.failure) + '</div>' +
+      '<div class="compare-grid">' +
+        '<div class="compare-card rot">' +
+          '<div class="compare-label rot">&#10005; Wrangling (Rots)</div>' +
+          '<h4>' + escHtml(item.rotTitle) + '</h4>' +
+          '<p>' + escHtml(item.rotDesc) + '</p>' +
+          '<div class="compare-meta"><strong>Why it rots:</strong> ' + escHtml(item.rotWhy) + '</div>' +
+        '</div>' +
+        '<div class="compare-card scale">' +
+          '<div class="compare-label scale">&#10003; Timeless Primitive (Scales)</div>' +
+          '<h4>' + escHtml(item.scaleTitle) + '</h4>' +
+          '<p>' + escHtml(item.scaleDesc) + '</p>' +
+          '<div class="compare-meta"><strong>Invariant preserved:</strong> ' + escHtml(item.scaleInv) + '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderWrangle() {
+    wrangleTabs.style.display = wrangleShowAll ? "none" : "flex";
+    wrangleViewBtn.textContent = wrangleShowAll ? "Focus One Dimension" : "Show All 5";
+
+    if (!wrangleShowAll) {
+      wrangleTabs.innerHTML = WRANGLE_DATA.map(function (d, i) {
+        var cls = i === wrangleIdx ? "btn active-pill" : "btn";
+        return '<button class="' + cls + '" type="button" data-widx="' + i + '">' + escHtml(d.label) + '</button>';
+      }).join("");
+      wrangleDisplay.innerHTML = renderWrangleCard(WRANGLE_DATA[wrangleIdx]);
+    } else {
+      wrangleDisplay.innerHTML = WRANGLE_DATA.map(function (d, i) {
+        return '<div class="compare-all-item"><div class="compare-all-title">' + (i + 1) + '. ' + escHtml(d.label) + '</div>' + renderWrangleCard(d) + '</div>';
+      }).join("");
+    }
+  }
+
+  wrangleTabs.addEventListener("click", function (ev) {
+    var btn = ev.target.closest("button[data-widx]");
+    if (!btn) return;
+    wrangleIdx = Number(btn.getAttribute("data-widx"));
+    renderWrangle();
+  });
+  wrangleViewBtn.addEventListener("click", function () {
+    wrangleShowAll = !wrangleShowAll;
+    renderWrangle();
+  });
+  renderWrangle();
+
+  /* =====================================================================
+   * 2. Chapter 2.2: Interactive Lab Ledger -> SQLite Cache -> Pivot Explorer
+   * ===================================================================== */
+  var CORE_COLS = {
+    id: 1, title: 1, thread: 1, parent: 1, status: 1, tier: 1,
+    created_at: 1, updated_at: 1, decision_rule: 1, cost: 1, worktree: 1,
+    branch: 1, git_sha: 1, git_dirty: 1, command: 1, host: 1, job_id: 1,
+    telemetry_url: 1, output_dir: 1, verdict: 1, takeaway: 1,
+    invalidated_reason: 1, superseded_by: 1, legacy_source: 1
+  };
+
+  function makeInitialLabState() {
+    return {
+      exps: [
+        { id: "EXP-001", status: "done", params: { method: "baseline", seed: 1 }, metrics: { acc: 0.810 }, mtime: 1734400100, size: 312, fresh: false },
+        { id: "EXP-002", status: "done", params: { method: "baseline", seed: 2 }, metrics: { acc: 0.814 }, mtime: 1734400200, size: 312, fresh: false },
+        { id: "EXP-003", status: "done", params: { method: "gated_attn", seed: 1 }, metrics: { acc: 0.838 }, mtime: 1734400300, size: 320, fresh: false },
+        { id: "EXP-004", status: "done", params: { method: "gated_attn", seed: 2 }, metrics: { acc: 0.842 }, mtime: 1734400400, size: 320, fresh: false }
+      ],
+      nextNum: 5,
+      rebuilds: 1,
+      includeInvalidated: false,
+      extraMetricsAdded: false,
+      lastOp: "Initialized 4 balanced runs (n=2 baseline, n=2 gated_attn). Local SQLite cache warm.",
+      lastWasRebuild: false
+    };
+  }
+
+  var labState = makeInitialLabState();
+
+  function sanitizeIdent(key) {
+    return key.trim().replace(/[^A-Za-z0-9_]/g, "_") || "field";
+  }
+
+  function resolveDynamicCols(exps) {
+    var observed = {};
+    var kinds = ["param", "metric"];
+    exps.forEach(function (e) {
+      Object.keys(e.params).forEach(function (k) {
+        var tk = "param:" + k;
+        if (!observed[tk]) observed[tk] = [];
+        observed[tk].push(e.params[k]);
+      });
+      Object.keys(e.metrics).forEach(function (k) {
+        var tk = "metric:" + k;
+        if (!observed[tk]) observed[tk] = [];
+        observed[tk].push(e.metrics[k]);
+      });
+    });
+
+    var usedLower = {};
+    Object.keys(CORE_COLS).forEach(function (c) { usedLower[c] = true; });
+    var cols = [];
+
+    kinds.forEach(function (kind) {
+      var prefix = kind === "param" ? "p_" : "m_";
+      var keys = Object.keys(observed)
+        .filter(function (tk) { return tk.indexOf(kind + ":") === 0; })
+        .map(function (tk) { return tk.slice(kind.length + 1); })
+        .sort();
+      keys.forEach(function (key) {
+        var san = sanitizeIdent(key);
+        var needsPref = /^[0-9]/.test(san) || !!usedLower[san.toLowerCase()];
+        var colName = needsPref ? (prefix + san) : san;
+        if (usedLower[colName.toLowerCase()]) {
+          var idx = 2;
+          while (usedLower[(prefix + san + "_" + idx).toLowerCase()]) idx++;
+          colName = prefix + san + "_" + idx;
+        }
+        usedLower[colName.toLowerCase()] = true;
+        var vals = observed[kind + ":" + key].filter(function (v) { return v !== null && v !== undefined; });
+        var isReal = vals.length > 0 && vals.every(function (v) { return typeof v === "number" && isFinite(v); });
+        cols.push({ kind: kind, key: key, col: colName, sqlType: isReal ? "REAL" : "TEXT", prefixed: needsPref });
+      });
+    });
+    return cols;
+  }
+
+  function calcMeanStd(nums) {
+    if (!nums.length) return { mean: null, std: null, n: 0 };
+    var sum = nums.reduce(function (a, b) { return a + b; }, 0);
+    var mean = sum / nums.length;
+    if (nums.length < 2) return { mean: mean, std: null, n: nums.length };
+    var sq = nums.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0);
+    return { mean: mean, std: Math.sqrt(sq / (nums.length - 1)), n: nums.length };
+  }
+
+  function renderLabSim() {
+    var exps = labState.exps;
+    var fileCount = exps.length * 3;
+    var maxMtime = 0;
+    var sumMtime = 0;
+    var totalSize = 0;
+    exps.forEach(function (e) {
+      if (e.mtime > maxMtime) maxMtime = e.mtime;
+      sumMtime += e.mtime * 3;
+      totalSize += e.size;
+    });
+    var fp = "v2:" + fileCount + ":" + maxMtime + "000000:" + sumMtime + ":" + totalSize;
+
+    document.getElementById("labOpLog").innerHTML = "<strong>Last Event:</strong> " + escHtml(labState.lastOp);
+    document.getElementById("labFileCount").textContent = fileCount + " json files";
+    document.getElementById("labRebuildCount").textContent = "rebuilds: " + labState.rebuilds;
+    document.getElementById("labFpText").textContent = fp;
+
+    var fpStatus = document.getElementById("labFpStatus");
+    fpStatus.textContent = labState.lastWasRebuild ? "STALE -> ATOMIC os.replace()" : "CACHE HIT";
+    fpStatus.className = "fp-status " + (labState.lastWasRebuild ? "rebuild" : "hit");
+
+    document.getElementById("labFiles").innerHTML = exps.map(function (e) {
+      var cls = "file-row" + (e.status === "invalidated" ? " inv" : "") + (e.fresh ? " fresh" : "");
+      var mPairs = Object.keys(e.metrics).map(function (k) { return k + "=" + e.metrics[k]; }).join(", ");
+      return (
+        '<div class="' + cls + '">' +
+          '<span><strong>' + escHtml(e.id) + '/</strong> {exp,params,metrics}.json</span>' +
+          '<span>' +
+            '<span class="mini-tag ' + escHtml(e.status) + '">' + escHtml(e.status) + '</span> ' +
+            '<span style="color:var(--text-muted);">' + escHtml(e.params.method) + ' s' + escHtml(e.params.seed) + ' | ' + escHtml(mPairs) + '</span>' +
+          '</span>' +
+        '</div>'
+      );
+    }).join("");
+
+    var dynCols = resolveDynamicCols(exps);
+    document.getElementById("labColBadges").innerHTML = dynCols.map(function (c) {
+      var cls = c.prefixed ? "mini-tag col-pref" : "mini-tag";
+      var note = c.prefixed ? " (collision/digit safe!)" : "";
+      return '<span class="' + cls + '">' + escHtml(c.col) + ': ' + escHtml(c.sqlType) + note + '</span>';
+    }).join("");
+
+    // Render SQL runs table
+    var sqlHeaders = ["id", "status"].concat(dynCols.map(function (c) { return c.col; }));
+    var sqlHtml = "<thead><tr>" + sqlHeaders.map(function (h) { return "<th>" + escHtml(h) + "</th>"; }).join("") + "</tr></thead><tbody>";
+    exps.forEach(function (e) {
+      sqlHtml += "<tr><td>" + escHtml(e.id) + "</td><td>" + escHtml(e.status) + "</td>";
+      dynCols.forEach(function (c) {
+        var src = c.kind === "param" ? e.params : e.metrics;
+        var val = Object.prototype.hasOwnProperty.call(src, c.key) ? src[c.key] : "NULL";
+        sqlHtml += "<td>" + escHtml(val) + "</td>";
+      });
+      sqlHtml += "</tr>";
+    });
+    sqlHtml += "</tbody>";
+    document.getElementById("labSqlTable").innerHTML = sqlHtml;
+
+    // Render Pivot table
+    var excludedInv = 0;
+    var filtered = exps.filter(function (e) {
+      if (e.status === "invalidated" && !labState.includeInvalidated) {
+        excludedInv++;
+        return false;
+      }
+      return true;
+    });
+
+    var groups = {};
+    filtered.forEach(function (e) {
+      var m = e.params.method;
+      if (!groups[m]) groups[m] = [];
+      if (typeof e.metrics.acc === "number") groups[m].push(e.metrics.acc);
+    });
+
+    var methods = Object.keys(groups).sort();
+    var nsSet = {};
+    methods.forEach(function (m) {
+      if (groups[m].length > 0) nsSet[groups[m].length] = true;
+    });
+    var distinctNs = Object.keys(nsSet).map(Number).sort(function (a, b) { return a - b; });
+    var uneven = distinctNs.length > 1;
+    var baseStats = groups.baseline ? calcMeanStd(groups.baseline) : { mean: null };
+
+    document.getElementById("labExcludedBadge").textContent =
+      excludedInv > 0 ? ("excluded " + excludedInv + " invalidated") : "0 excluded";
+    document.getElementById("labToggleInvBtn").textContent =
+      "--include-invalidated: " + (labState.includeInvalidated ? "ON" : "OFF");
+
+    var pivHtml = "<thead><tr><th>method</th><th>n</th><th>acc (mean_std)</th><th>&Delta; acc (mean_std)</th></tr></thead><tbody>";
+    methods.forEach(function (m) {
+      var st = calcMeanStd(groups[m]);
+      var cellStr = "—";
+      if (st.mean !== null) {
+        cellStr = st.std !== null ? (st.mean.toFixed(3) + " ± " + st.std.toFixed(3)) : st.mean.toFixed(3);
+        if (uneven) cellStr += " (n=" + st.n + ")";
+      }
+      var deltaStr = "—";
+      if (m !== "baseline" && st.mean !== null && baseStats.mean !== null) {
+        var diff = st.mean - baseStats.mean;
+        deltaStr = (diff >= 0 ? "+" : "") + diff.toFixed(3);
+      }
+      pivHtml += "<tr><td>" + escHtml(m) + "</td><td>" + st.n + "</td><td>" + escHtml(cellStr) + "</td><td>" + escHtml(deltaStr) + "</td></tr>";
+    });
+    pivHtml += "</tbody>";
+    document.getElementById("labPivotTable").innerHTML = pivHtml;
+
+    var warnEl = document.getElementById("labPivotWarn");
+    if (uneven) {
+      warnEl.innerHTML =
+        '<div class="warn-banner">Warning: Uneven sample counts for \'acc\' (mean_std): cells vary (' +
+        distinctNs.map(function (n) { return "n=" + n; }).join(", ") +
+        '); compare with caution.</div>';
+    } else {
+      warnEl.innerHTML = "";
+    }
+
+    var exp3 = exps.filter(function (e) { return e.id === "EXP-003"; })[0];
+    var invBtn = document.getElementById("labInvBtn");
+    invBtn.disabled = !exp3 || exp3.status === "invalidated";
+    document.getElementById("labMetricBtn").disabled = labState.extraMetricsAdded;
+  }
+
+  document.getElementById("labParallelBtn").addEventListener("click", function () {
+    labState.exps.forEach(function (e) { e.fresh = false; });
+    var n1 = labState.nextNum;
+    var n2 = labState.nextNum + 1;
+    labState.nextNum += 2;
+    var id1 = "EXP-" + String(n1).padStart(3, "0");
+    var id2 = "EXP-" + String(n2).padStart(3, "0");
+    var baseMtime = 1734400500 + n1 * 40;
+    var seedA = Math.floor((n1 - 1) / 2) + 1;
+    var seedB = seedA + 1;
+
+    var e1 = {
+      id: id1, status: "done",
+      params: { method: "gated_attn", seed: seedA },
+      metrics: { acc: Number((0.840 + ((n1 % 5) * 0.002)).toFixed(3)) },
+      mtime: baseMtime, size: 324, fresh: true
+    };
+    var e2 = {
+      id: id2, status: "done",
+      params: { method: "baseline", seed: seedB },
+      metrics: { acc: Number((0.811 + ((n2 % 4) * 0.002)).toFixed(3)) },
+      mtime: baseMtime + 3, size: 324, fresh: true
+    };
+    if (labState.extraMetricsAdded) {
+      e1.metrics.cost = 1.4;
+      e1.metrics["2026_fid"] = 12.1;
+      e2.metrics.cost = 1.1;
+      e2.metrics["2026_fid"] = 14.8;
+    }
+    labState.exps.push(e1, e2);
+    labState.rebuilds += 1;
+    labState.lastWasRebuild = true;
+    labState.lastOp =
+      "Worker A & Worker B raced on os.mkdir(" + id1 + ") on NFS: Worker A won; Worker B got FileExistsError -> incremented & claimed " +
+      id2 + ". Both wrote JSON via fsync+os.replace(). Cache fingerprint changed -> atomic .sqlite.tmp rebuild.";
+    renderLabSim();
+  });
+
+  document.getElementById("labMetricBtn").addEventListener("click", function () {
+    labState.exps.forEach(function (e, idx) {
+      e.fresh = idx === labState.exps.length - 1;
+      e.metrics.cost = Number((1.1 + idx * 0.15).toFixed(2));
+      e.metrics["2026_fid"] = Number((15.2 - idx * 0.7).toFixed(1));
+      e.mtime += 17;
+      e.size += 38;
+    });
+    labState.extraMetricsAdded = true;
+    labState.rebuilds += 1;
+    labState.lastWasRebuild = true;
+    labState.lastOp =
+      "Added metric keys 'cost' (collides with core column 'cost'!) and '2026_fid' (starts with digit!). index.py auto-prefixed them to m_cost and m_2026_fid (REAL) on cache rebuild.";
+    renderLabSim();
+  });
+
+  document.getElementById("labInvBtn").addEventListener("click", function () {
+    labState.exps.forEach(function (e) { e.fresh = false; });
+    var exp3 = labState.exps.filter(function (e) { return e.id === "EXP-003"; })[0];
+    if (!exp3) return;
+    exp3.status = "invalidated";
+    exp3.mtime += 29;
+    exp3.size += 54;
+    exp3.fresh = true;
+    labState.rebuilds += 1;
+    labState.lastWasRebuild = true;
+    labState.lastOp =
+      "lab invalidate EXP-003 --reason 'eval split leak'. File stays on disk (never deleted!), fingerprint bumped -> cache rebuilt, and lab table auto-excluded EXP-003 (triggering uneven seed warning!).";
+    renderLabSim();
+  });
+
+  document.getElementById("labToggleInvBtn").addEventListener("click", function () {
+    labState.includeInvalidated = !labState.includeInvalidated;
+    labState.lastWasRebuild = false;
+    labState.lastOp =
+      "Re-queried warm cache with --include-invalidated=" + (labState.includeInvalidated ? "ON" : "OFF") +
+      " (fingerprint unchanged -> CACHE HIT, 0 rebuilds).";
+    renderLabSim();
+  });
+
+  document.getElementById("labResetBtn").addEventListener("click", function () {
+    labState = makeInitialLabState();
+    renderLabSim();
+  });
+  renderLabSim();
+
+  /* =====================================================================
+   * 3. Chapter 3.1: 3-Tier vs 2-Tier vs No-Swarm Topology Comparator
+   * ===================================================================== */
+  var TIER_MODES = {
+    "3tier": {
+      svg:
+        '<svg viewBox="0 0 800 185" role="img" aria-label="3-Tier swarm with context firewall">' +
+          '<defs><marker id="tArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--swarm)"/></marker></defs>' +
+          '<rect x="14" y="42" width="166" height="100" rx="9" class="svg-box-lab"/>' +
+          '<text x="97" y="68" text-anchor="middle" class="svg-title" font-size="13">Main Session</text>' +
+          '<text x="97" y="88" text-anchor="middle" class="svg-sub" font-size="11">Sends brief.md (~200 tok)</text>' +
+          '<text x="97" y="106" text-anchor="middle" class="svg-sub" font-size="11">Reads report.md (~400 tok)</text>' +
+          '<text x="97" y="126" text-anchor="middle" class="svg-mono" font-size="10.5">Stays free &amp; clean!</text>' +
+
+          '<line x1="226" y1="12" x2="226" y2="174" stroke="var(--amber)" stroke-width="2.2" stroke-dasharray="6 4"/>' +
+          '<rect x="186" y="6" width="82" height="20" rx="4" fill="var(--amber-soft)" stroke="var(--amber)"/>' +
+          '<text x="227" y="20" text-anchor="middle" fill="var(--amber)" font-family="var(--font-mono)" font-size="9.5" font-weight="700">FIREWALL</text>' +
+
+          '<path d="M 180 74 L 274 74" class="svg-line-swarm" marker-end="url(#tArr)"/>' +
+          '<text x="227" y="66" text-anchor="middle" class="svg-mono-muted" font-size="10">brief.md</text>' +
+          '<path d="M 274 112 L 180 112" class="svg-line-lab" marker-end="url(#tArr)"/>' +
+          '<text x="227" y="127" text-anchor="middle" class="svg-mono-muted" font-size="10">report.md</text>' +
+
+          '<rect x="278" y="42" width="184" height="100" rx="9" class="svg-box-swarm"/>' +
+          '<text x="370" y="67" text-anchor="middle" class="svg-title" font-size="13">Disposable Orchestrator</text>' +
+          '<text x="370" y="87" text-anchor="middle" class="svg-sub" font-size="11">Decomposes slices, adds workers,</text>' +
+          '<text x="370" y="103" text-anchor="middle" class="svg-sub" font-size="11">absorbs board churn, lands</text>' +
+          '<text x="370" y="119" text-anchor="middle" class="svg-sub" font-size="11">branches onto swarm/&lt;id&gt;.</text>' +
+
+          '<path d="M 462 68 L 548 42" class="svg-line-swarm" marker-end="url(#tArr)"/>' +
+          '<path d="M 462 92 L 548 92" class="svg-line-swarm" marker-end="url(#tArr)"/>' +
+          '<path d="M 462 116 L 548 142" class="svg-line-swarm" marker-end="url(#tArr)"/>' +
+
+          '<rect x="552" y="18" width="234" height="42" rx="7" class="svg-box-elev"/>' +
+          '<text x="564" y="37" class="svg-mono" font-size="11" font-weight="700">author-a (--write, codex)</text>' +
+          '<text x="564" y="52" class="svg-sub" font-size="10.5">Isolated /tmp wt &bull; ~25k tok churn</text>' +
+
+          '<rect x="552" y="71" width="234" height="42" rx="7" class="svg-box-elev"/>' +
+          '<text x="564" y="90" class="svg-mono" font-size="11" font-weight="700">author-b (--write, claude)</text>' +
+          '<text x="564" y="105" class="svg-sub" font-size="10.5">Isolated /tmp wt &bull; ~22k tok churn</text>' +
+
+          '<rect x="552" y="124" width="234" height="42" rx="7" class="svg-box-elev"/>' +
+          '<text x="564" y="143" class="svg-mono" font-size="11" font-weight="700">verifier (ro, cursor-agent)</text>' +
+          '<text x="564" y="158" class="svg-sub" font-size="10.5">Shared swarm/&lt;id&gt; wt &bull; peer fixes</text>' +
+        '</svg>',
+      summary: "<strong>Best for:</strong> High-churn multi-part tasks (refactors, feature + test + doc bursts) where you want Main to stay clean and responsive for ongoing conversation. <code>swarm start</code> returns asynchronously; observe live in a split pane with <code>swarm watch</code> or in the browser with <code>swarm ui</code> (0 Main tokens), steer via <code>swarm post</code>, and pull ONLY <code>report.md</code> via <code>swarm result --wait</code>.",
+      m1Label: "Main Context Used", m1Val: "~600 tokens", m1Cls: "good",
+      m2Label: "Absorbed Behind Firewall", m2Val: "~60k+ tokens", m2Cls: "",
+      m3Label: "Completion Trigger", m3Val: "report.md", m3Cls: ""
+    },
+    "2tier": {
+      svg:
+        '<svg viewBox="0 0 800 185" role="img" aria-label="2-Tier direct swarm coordination">' +
+          '<defs><marker id="tArr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--swarm)"/></marker></defs>' +
+          '<rect x="16" y="34" width="270" height="116" rx="9" class="svg-box-swarm"/>' +
+          '<text x="151" y="60" text-anchor="middle" class="svg-title" font-size="13">Main Session IS Coordinator</text>' +
+          '<text x="151" y="79" text-anchor="middle" class="svg-mono-muted" font-size="11">external: true (driven interactively)</text>' +
+          '<text x="151" y="100" text-anchor="middle" class="svg-sub" font-size="11">Calls swarm init, swarm add, swarm post,</text>' +
+          '<text x="151" y="116" text-anchor="middle" class="svg-sub" font-size="11">swarm wait (sleeps at 0 tok), and</text>' +
+          '<text x="151" y="132" text-anchor="middle" class="svg-sub" font-size="11">swarm finish after merging branches.</text>' +
+
+          '<path d="M 286 68 L 430 40" class="svg-line-swarm" marker-end="url(#tArr2)"/>' +
+          '<path d="M 286 92 L 430 92" class="svg-line-swarm" marker-end="url(#tArr2)"/>' +
+          '<path d="M 286 116 L 430 144" class="svg-line-swarm" marker-end="url(#tArr2)"/>' +
+          '<text x="358" y="84" text-anchor="middle" class="svg-mono-muted" font-size="10">board.jsonl</text>' +
+
+          '<rect x="434" y="18" width="350" height="42" rx="7" class="svg-box-elev"/>' +
+          '<text x="448" y="37" class="svg-mono" font-size="11" font-weight="700">worker-parser (--write, branch swarm/&lt;id&gt;-parser)</text>' +
+          '<text x="448" y="52" class="svg-sub" font-size="10.5">Direct peer handoff to @verifier without waking Main</text>' +
+
+          '<rect x="434" y="71" width="350" height="42" rx="7" class="svg-box-elev"/>' +
+          '<text x="448" y="90" class="svg-mono" font-size="11" font-weight="700">worker-tests (--write, branch swarm/&lt;id&gt;-tests)</text>' +
+          '<text x="448" y="105" class="svg-sub" font-size="10.5">Sleeps at 0 tokens when idle; reusable by @name</text>' +
+
+          '<rect x="434" y="124" width="350" height="42" rx="7" class="svg-box-elev"/>' +
+          '<text x="448" y="143" class="svg-mono" font-size="11" font-weight="700">verifier (read-only, shared swarm/&lt;id&gt; wt)</text>' +
+          '<text x="448" y="158" class="svg-sub" font-size="10.5">Tags @coordinator [done] only once all slices verify green</text>' +
+        '</svg>',
+      summary: "<strong>Best for:</strong> Interactive steering where Main already holds rich design intuition and wants direct hands on decomposition, worker assignment, and branch landing (zero orchestrator translation hop). Main still delegates all technical edits/tests to workers and sleeps via <code>swarm wait</code>.",
+      m1Label: "Main Context Used", m1Val: "Board mentions only", m1Cls: "",
+      m2Label: "Orchestrator Hop", m2Val: "None (Direct)", m2Cls: "good",
+      m3Label: "Completion Trigger", m3Val: "swarm finish", m3Cls: ""
+    },
+    "noswarm": {
+      svg:
+        '<svg viewBox="0 0 800 156" role="img" aria-label="When not to use swarm">' +
+          '<rect x="16" y="20" width="242" height="114" rx="9" class="svg-box-elev"/>' +
+          '<text x="30" y="44" class="svg-title" font-size="12.5">Single-File / Tightly Coupled</text>' +
+          '<text x="30" y="66" class="svg-sub" font-size="11.5">If two slices touch the same</text>' +
+          '<text x="30" y="83" class="svg-sub" font-size="11.5">functions, worktrees add merge</text>' +
+          '<text x="30" y="100" class="svg-sub" font-size="11.5">overhead with zero speedup.</text>' +
+          '<text x="30" y="120" class="svg-mono" font-size="11">&rarr; Do it in one session.</text>' +
+
+          '<rect x="279" y="20" width="242" height="114" rx="9" class="svg-box-elev"/>' +
+          '<text x="293" y="44" class="svg-title" font-size="12.5">Quick Lookup / Small Edit</text>' +
+          '<text x="293" y="66" class="svg-sub" font-size="11.5">Under ~5 minutes of linear work:</text>' +
+          '<text x="293" y="83" class="svg-sub" font-size="11.5">writing a brief &amp; spawning CLIs</text>' +
+          '<text x="293" y="100" class="svg-sub" font-size="11.5">costs more latency than finishing.</text>' +
+          '<text x="293" y="120" class="svg-mono" font-size="11">&rarr; Direct edit or 1 subagent.</text>' +
+
+          '<rect x="542" y="20" width="242" height="114" rx="9" class="svg-box-elev"/>' +
+          '<text x="556" y="44" class="svg-title" font-size="12.5">Sequential Exploration</text>' +
+          '<text x="556" y="66" class="svg-sub" font-size="11.5">When Step B depends entirely on</text>' +
+          '<text x="556" y="83" class="svg-sub" font-size="11.5">discovering what Step A reveals,</text>' +
+          '<text x="556" y="100" class="svg-sub" font-size="11.5">there are no independent slices.</text>' +
+          '<text x="556" y="120" class="svg-mono" font-size="11">&rarr; Keep it linear until it fans out.</text>' +
+        '</svg>',
+      summary: "<strong>The Lean Sizing Rule:</strong> Both <code>skills/swarm</code> and <code>skills/swarm-coord</code> explicitly instruct agents to <em>skip swarming</em> when a single session or native subagents suffice. Swarm shines specifically when work splits into genuinely independent file-owned slices, warrants an independent verifier, benefits from mixing CLI backends/models, or would blow out Main's context.",
+      m1Label: "Coordination Tax", m1Val: "0 turns", m1Cls: "good",
+      m2Label: "Worktree Overhead", m2Val: "None", m2Cls: "good",
+      m3Label: "Rule of Thumb", m3Val: "Split only real DAGs", m3Cls: ""
+    }
+  };
+
+  var tierTabs = document.getElementById("tierTabs");
+  var tierContent = document.getElementById("tierContent");
+
+  function renderTier(key) {
+    var d = TIER_MODES[key];
+    Array.prototype.forEach.call(tierTabs.querySelectorAll(".seg-tab"), function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-tier") === key);
+    });
+    tierContent.innerHTML =
+      '<div style="overflow-x:auto;">' + d.svg + '</div>' +
+      '<p style="margin:12px 0 0; font-size:13.5px; color:var(--text-body);">' + d.summary + '</p>' +
+      '<div class="tier-metrics">' +
+        '<div class="stat-box"><div class="stat-label">' + escHtml(d.m1Label) + '</div><div class="stat-val ' + d.m1Cls + '">' + escHtml(d.m1Val) + '</div></div>' +
+        '<div class="stat-box"><div class="stat-label">' + escHtml(d.m2Label) + '</div><div class="stat-val ' + d.m2Cls + '">' + escHtml(d.m2Val) + '</div></div>' +
+        '<div class="stat-box"><div class="stat-label">' + escHtml(d.m3Label) + '</div><div class="stat-val ' + d.m3Cls + '">' + escHtml(d.m3Val) + '</div></div>' +
+      '</div>';
+  }
+  tierTabs.addEventListener("click", function (ev) {
+    var btn = ev.target.closest(".seg-tab");
+    if (!btn) return;
+    renderTier(btn.getAttribute("data-tier"));
+  });
+  renderTier("3tier");
+
+  /* =====================================================================
+   * 4. Chapter 3.2: Interactive Git Plumbing Stepper (snapshot_branch)
+   * ===================================================================== */
+  var GIT_STEPS = [
+    {
+      pill: "0. Dirty Tree",
+      label: "Initial state inside user's repo",
+      narrative: "You invoke <code>swarm start</code> or <code>swarm init</code> while your checkout has an unstaged edit (<code>train.py</code>), a staged hunk (<code>config.py</code>), and an untracked file (<code>draft.py</code>). We must capture all three onto <code>swarm/&lt;id&gt;</code> without disturbing Main.",
+      cmd: '<span class="c-muted"># User checkout before swarm starts:</span>\n<span class="c-cmd">M</span>  config.py   <span class="c-muted"># staged in real .git/index</span>\n <span class="c-warn">M</span> train.py    <span class="c-muted"># modified in working tree</span>\n<span class="c-str">??</span> draft.py    <span class="c-muted"># untracked, non-ignored</span>',
+      active: [],
+      boxes: [
+        { title: "Main Working Tree", cls: "safe", body: "config.py (edited)\ntrain.py (edited)\ndraft.py (untracked)" },
+        { title: "Real .git/index", cls: "safe", body: "config.py (staged)\ntrain.py (HEAD)" },
+        { title: "HEAD & Stash", cls: "safe", body: "HEAD -> 9a41bc0\nstash: (empty)" },
+        { title: "Temp GIT_INDEX_FILE", cls: "ephemeral", body: "(not created yet)" },
+        { title: "Git Objects & Refs", cls: "", body: "refs/heads/main -> 9a41bc0" }
+      ]
+    },
+    {
+      pill: "1. Probe Status",
+      label: "git_ops.py : lines 110-116",
+      narrative: "First, <code>snapshot_branch()</code> checks <code>HEAD</code> and <code>git status --porcelain</code>. <strong>Clean-tree fast path:</strong> if status is empty and <code>HEAD</code> exists, it simply runs <code>git branch swarm/&lt;id&gt; &lt;head_sha&gt;</code> and returns immediately (<code>snapshotted=False</code>). Here, status is dirty, so we proceed to temp-index snapshotting.",
+      cmd: '<span class="c-cmd">git</span> rev-parse <span class="c-flag">--verify</span> HEAD          <span class="c-muted"># -> 9a41bc0</span>\n<span class="c-cmd">git</span> status <span class="c-flag">--porcelain</span>             <span class="c-muted"># -> non-empty (dirty!)</span>',
+      active: [0, 2],
+      boxes: [
+        { title: "Main Working Tree", cls: "safe", body: "config.py (edited)\ntrain.py (edited)\ndraft.py (untracked)" },
+        { title: "Real .git/index", cls: "safe", body: "config.py (staged)\ntrain.py (HEAD)" },
+        { title: "HEAD & Stash", cls: "safe", body: "HEAD -> 9a41bc0\nstash: (empty)" },
+        { title: "Temp GIT_INDEX_FILE", cls: "ephemeral", body: "(not created yet)" },
+        { title: "Git Objects & Refs", cls: "", body: "refs/heads/main -> 9a41bc0" }
+      ]
+    },
+    {
+      pill: "2. Copy Index",
+      label: "git_ops.py : lines 118-129",
+      narrative: "It resolves the real index path via <code>git rev-parse --path-format=absolute --git-path index</code>, opens a temporary directory (<code>swarm-idx-*</code>), copies the real index into <code>tmp_index</code> with <code>shutil.copy2</code>, and exports <code>GIT_INDEX_FILE=tmp_index</code> only in the subprocess env dict.",
+      cmd: '<span class="c-cmd">git</span> rev-parse <span class="c-flag">--path-format=absolute --git-path</span> index\n<span class="c-muted"># shutil.copy2(real_index, "/tmp/swarm-idx-xxx/index")</span>\n<span class="c-flag">GIT_INDEX_FILE</span>=<span class="c-str">"/tmp/swarm-idx-xxx/index"</span>',
+      active: [1, 3],
+      boxes: [
+        { title: "Main Working Tree", cls: "safe", body: "config.py (edited)\ntrain.py (edited)\ndraft.py (untracked)" },
+        { title: "Real .git/index", cls: "safe", body: "config.py (staged)\ntrain.py (HEAD)\n[READ ONLY]" },
+        { title: "HEAD & Stash", cls: "safe", body: "HEAD -> 9a41bc0\nstash: (empty)" },
+        { title: "Temp GIT_INDEX_FILE", cls: "ephemeral", body: "Copied from real index:\nconfig.py (staged)\ntrain.py (HEAD)" },
+        { title: "Git Objects & Refs", cls: "", body: "refs/heads/main -> 9a41bc0" }
+      ]
+    },
+    {
+      pill: "3. Stage All (Temp)",
+      label: "git_ops.py : line 131",
+      narrative: "Running <code>git add -A</code> with <code>GIT_INDEX_FILE</code> pointed at the temporary copy stages every tracked edit, deletion, and untracked non-ignored file (<code>.gitignore</code> is respected!) exclusively inside the temp index. Your real <code>.git/index</code> never changes a single byte.",
+      cmd: '<span class="c-flag">GIT_INDEX_FILE</span>=<span class="c-str">"/tmp/swarm-idx-xxx/index"</span> <span class="c-cmd">git</span> add <span class="c-flag">-A</span>',
+      active: [3],
+      boxes: [
+        { title: "Main Working Tree", cls: "safe", body: "config.py (edited)\ntrain.py (edited)\ndraft.py (untracked)" },
+        { title: "Real .git/index", cls: "safe", body: "config.py (staged)\ntrain.py (HEAD)\n[UNTOUCHED]" },
+        { title: "HEAD & Stash", cls: "safe", body: "HEAD -> 9a41bc0\nstash: (empty)" },
+        { title: "Temp GIT_INDEX_FILE", cls: "ephemeral", body: "config.py (staged)\ntrain.py (staged!)\ndraft.py (staged!)" },
+        { title: "Git Objects & Refs", cls: "", body: "blobs hashed into .git/objects\nrefs/heads/main -> 9a41bc0" }
+      ]
+    },
+    {
+      pill: "4. write-tree",
+      label: "git_ops.py : line 132",
+      narrative: "<code>git write-tree</code> serializes the temporary index into an immutable Git tree object (<code>7f3e19a</code>) inside <code>.git/objects/</code>. Still zero branches moved, zero commits attached to <code>HEAD</code>.",
+      cmd: '<span class="c-flag">GIT_INDEX_FILE</span>=<span class="c-str">"/tmp/swarm-idx-xxx/index"</span> <span class="c-cmd">git</span> write-tree\n<span class="c-muted"># -> tree_sha = 7f3e19a</span>',
+      active: [3, 4],
+      boxes: [
+        { title: "Main Working Tree", cls: "safe", body: "config.py (edited)\ntrain.py (edited)\ndraft.py (untracked)" },
+        { title: "Real .git/index", cls: "safe", body: "config.py (staged)\ntrain.py (HEAD)\n[UNTOUCHED]" },
+        { title: "HEAD & Stash", cls: "safe", body: "HEAD -> 9a41bc0\nstash: (empty)" },
+        { title: "Temp GIT_INDEX_FILE", cls: "ephemeral", body: "Serialized to tree 7f3e19a" },
+        { title: "Git Objects & Refs", cls: "", body: "tree 7f3e19a written\nrefs/heads/main -> 9a41bc0" }
+      ]
+    },
+    {
+      pill: "5. commit-tree + Ref",
+      label: "git_ops.py : lines 134-141",
+      narrative: "<code>git commit-tree</code> creates a real commit parented on <code>HEAD</code> (with fallback <code>swarm@local</code> identity only if git config is unset), and <code>git update-ref</code> points <code>refs/heads/swarm/&lt;id&gt;</code> at it. The <code>TemporaryDirectory</code> deletes the temp index on exit. Workers now check out your exact live work while Main never noticed!",
+      cmd: '<span class="c-cmd">git</span> commit-tree 7f3e19a <span class="c-flag">-p</span> 9a41bc0 <span class="c-flag">-m</span> <span class="c-str">"swarm snapshot (20261218-a1b2)"</span>\n<span class="c-muted"># -> commit_sha = c801de4</span>\n<span class="c-cmd">git</span> update-ref refs/heads/swarm/20261218-a1b2 c801de4\n<span class="c-muted"># TemporaryDirectory auto-deletes /tmp/swarm-idx-xxx/</span>',
+      active: [4],
+      boxes: [
+        { title: "Main Working Tree", cls: "safe", body: "config.py (edited)\ntrain.py (edited)\ndraft.py (untracked)" },
+        { title: "Real .git/index", cls: "safe", body: "config.py (staged)\ntrain.py (HEAD)\n[UNTOUCHED]" },
+        { title: "HEAD & Stash", cls: "safe", body: "HEAD -> 9a41bc0\nstash: (empty)\n[UNTOUCHED]" },
+        { title: "Temp GIT_INDEX_FILE", cls: "ephemeral", body: "Cleaned up & deleted!" },
+        { title: "Git Objects & Refs", cls: "", body: "refs/heads/main -> 9a41bc0\nrefs/heads/swarm/<id> -> c801de4 (parent 9a41bc0)" }
+      ]
+    }
+  ];
+
+  var gitIdx = 0;
+  var gitTimer = null;
+  var gitPills = document.getElementById("gitPills");
+  var gitAutoBtn = document.getElementById("gitAutoBtn");
+
+  function stopGitAuto() {
+    if (gitTimer) {
+      clearInterval(gitTimer);
+      gitTimer = null;
+      gitAutoBtn.textContent = "Auto-Play";
+    }
+  }
+
+  function renderGitStep() {
+    var st = GIT_STEPS[gitIdx];
+    gitPills.innerHTML = GIT_STEPS.map(function (s, i) {
+      var cls = "step-pill" + (i === gitIdx ? " active" : (i < gitIdx ? " done" : ""));
+      return '<button class="' + cls + '" type="button" data-gstep="' + i + '">' + escHtml(s.pill) + '</button>';
+    }).join("");
+
+    document.getElementById("gitStepNarrative").innerHTML =
+      '<p style="margin:0; font-size:13.5px; color:var(--text-body);">' + st.narrative + '</p>';
+    document.getElementById("gitCmdLabel").textContent = st.label;
+    document.getElementById("gitStepCounter").textContent = "Step " + gitIdx + " / " + (GIT_STEPS.length - 1);
+    document.getElementById("gitCmdCode").innerHTML = st.cmd;
+
+    document.getElementById("gitBoxes").innerHTML = st.boxes.map(function (b, idx) {
+      var isAct = st.active.indexOf(idx) !== -1;
+      var cls = "git-box " + b.cls + (isAct ? " active-box" : "");
+      return (
+        '<div class="' + cls + '">' +
+          '<div class="git-box-title">' + escHtml(b.title) + '</div>' +
+          '<div class="git-box-state">' + escHtml(b.body).replace(/\n/g, "<br>") + '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    document.getElementById("gitInvariants").innerHTML =
+      '<span class="inv-chip">&#10003; Main Working Tree: UNTOUCHED</span>' +
+      '<span class="inv-chip">&#10003; Real .git/index: UNTOUCHED</span>' +
+      '<span class="inv-chip">&#10003; git stash &amp; HEAD: UNTOUCHED</span>';
+
+    document.getElementById("gitPrevBtn").disabled = gitIdx === 0;
+    document.getElementById("gitNextBtn").disabled = gitIdx === GIT_STEPS.length - 1;
+  }
+
+  gitPills.addEventListener("click", function (ev) {
+    var btn = ev.target.closest("button[data-gstep]");
+    if (!btn) return;
+    stopGitAuto();
+    gitIdx = Number(btn.getAttribute("data-gstep"));
+    renderGitStep();
+  });
+  document.getElementById("gitPrevBtn").addEventListener("click", function () {
+    stopGitAuto();
+    if (gitIdx > 0) { gitIdx--; renderGitStep(); }
+  });
+  document.getElementById("gitNextBtn").addEventListener("click", function () {
+    stopGitAuto();
+    if (gitIdx < GIT_STEPS.length - 1) { gitIdx++; renderGitStep(); }
+  });
+  gitAutoBtn.addEventListener("click", function () {
+    if (gitTimer) {
+      stopGitAuto();
+      return;
+    }
+    if (gitIdx === GIT_STEPS.length - 1) {
+      gitIdx = 0;
+      renderGitStep();
+    }
+    gitAutoBtn.textContent = "Pause";
+    gitTimer = setInterval(function () {
+      if (gitIdx < GIT_STEPS.length - 1) {
+        gitIdx++;
+        renderGitStep();
+      } else {
+        stopGitAuto();
+      }
+    }, 1700);
+  });
+  renderGitStep();
+
+  /* =====================================================================
+   * 5. Chapter 3.3: 6-Message Board Trace Simulator
+   * ===================================================================== */
+  var BOARD_AGENTS = ["coordinator", "author-a", "author-b", "verifier"];
+  var BOARD_TRACE = [
+    {
+      seq: 1,
+      ts: "10:01:02Z",
+      from: "coordinator",
+      mentions: ["author-a", "author-b"],
+      body: "@author-a own parser.py (branch swarm/r1-author-a); @author-b own docs.md (branch swarm/r1-author-b). When finished, hand off directly to verifier with [done] and your commit SHA.",
+      cursors: { coordinator: 1, "author-a": 1, "author-b": 1, verifier: 0 },
+      skipped: { coordinator: "", "author-a": "", "author-b": "", verifier: "(1 unmentioned #1)" },
+      insight: "<strong>Parallel fan-out &amp; doorbell discipline:</strong> Coordinator tags <code>@author-a</code> and <code>@author-b</code> (2 woken turns), and intentionally writes <code>verifier</code> <em>without</em> an <code>@</code> so <code>verifier</code> stays asleep at cursor <code>#0</code> (0 tokens) until an author actually finishes!"
+    },
+    {
+      seq: 2,
+      ts: "10:04:19Z",
+      from: "author-a",
+      mentions: ["verifier"],
+      body: "@verifier [done] parser implemented on swarm/r1-author-a (SHA a1b2c3d); brief in #1.",
+      cursors: { coordinator: 1, "author-a": 2, "author-b": 1, verifier: 2 },
+      skipped: { coordinator: "(1 unmentioned #2)", "author-a": "", "author-b": "(1 unmentioned #2)", verifier: "(1 unmentioned #1)" },
+      insight: "<strong>Direct peer handoff:</strong> <code>author-a</code> tags ONLY <code>@verifier</code> and cites <code>#1</code> by reference. <code>coordinator</code> stays <strong>ASLEEP (0 tokens)</strong> and <code>author-b</code> keeps working undisturbed!"
+    },
+    {
+      seq: 3,
+      ts: "10:05:44Z",
+      from: "verifier",
+      mentions: ["author-a"],
+      body: "@author-a found edge-case crash on empty string in parser.py:42 (checked a1b2c3d). Please fix and re-ping.",
+      cursors: { coordinator: 1, "author-a": 3, "author-b": 1, verifier: 3 },
+      skipped: { coordinator: "(2 unmentioned #2..#3)", "author-a": "", "author-b": "(2 unmentioned #2..#3)", verifier: "" },
+      insight: "<strong>Verifier reports, author fixes:</strong> <code>verifier</code> never edits files (no write-race!) and pings <code>@author-a</code> directly. <code>coordinator</code> is STILL <strong>ASLEEP (0 tokens)</strong>&mdash;zero middleman bottleneck!"
+    },
+    {
+      seq: 4,
+      ts: "10:06:30Z",
+      from: "author-b",
+      mentions: ["verifier"],
+      body: "@verifier [done] docs.md updated on swarm/r1-author-b (SHA d4e5f6a).",
+      cursors: { coordinator: 1, "author-a": 3, "author-b": 4, verifier: 4 },
+      skipped: { coordinator: "(3 unmentioned #2..#4)", "author-a": "(1 unmentioned #4)", "author-b": "(2 unmentioned #2..#3)", verifier: "" },
+      insight: "<strong>Async arrival:</strong> While <code>author-a</code> fixes its edge case, <code>author-b</code> lands its slice and rings <code>@verifier</code>. Only <code>verifier</code> wakes (1 turn); <code>coordinator</code> and <code>author-a</code> pay 0 tokens."
+    },
+    {
+      seq: 5,
+      ts: "10:08:11Z",
+      from: "author-a",
+      mentions: ["verifier"],
+      body: "@verifier [done] fixed #3 empty-input bug + unit test (SHA f9e8d7c).",
+      cursors: { coordinator: 1, "author-a": 5, "author-b": 4, verifier: 5 },
+      skipped: { coordinator: "(4 unmentioned #2..#5)", "author-a": "(1 unmentioned #4)", "author-b": "(1 unmentioned #5)", verifier: "" },
+      insight: "<strong>Lossless <code>#seq</code> reference:</strong> <code>author-a</code> cites <code>#3</code> instead of copy-pasting the bug report. <code>verifier</code> wakes to re-check <code>f9e8d7c</code>; <code>coordinator</code> has slept peacefully through posts #2..#5!"
+    },
+    {
+      seq: 6,
+      ts: "10:09:27Z",
+      from: "verifier",
+      mentions: ["coordinator"],
+      body: "@coordinator [done] #4 (d4e5f6a) and #5 (f9e8d7c) both verified green; ready to merge onto swarm/r1 and run swarm finish.",
+      cursors: { coordinator: 6, "author-a": 5, "author-b": 4, verifier: 6 },
+      skipped: { coordinator: "(4 unmentioned #2..#5)", "author-a": "(1 unmentioned #6)", "author-b": "(2 unmentioned #5..#6)", verifier: "" },
+      insight: "<strong>Single coordinator wakeup:</strong> <code>coordinator</code> wakes ONCE with post <code>#6</code> plus the compact skipped-range hint <code>(4 unmentioned posts #2..#5)</code>. It merges both verified branches onto <code>swarm/r1</code> and runs <code>swarm finish</code>!"
+    }
+  ];
+
+  var boardStep = 0;
+  var boardPills = document.getElementById("boardPills");
+
+  function highlightBody(text) {
+    return escHtml(text)
+      .replace(/(^|\s)(@[a-z0-9_-]+)/gi, '$1<span class="board-mention">$2</span>')
+      .replace(/(^|\s|\()(#\d+)/g, '$1<span class="board-ref">$2</span>');
+  }
+
+  function renderBoardSim() {
+    var cur = BOARD_TRACE[boardStep];
+
+    boardPills.innerHTML = BOARD_TRACE.map(function (p, i) {
+      var cls = "step-pill" + (i === boardStep ? " active" : (i < boardStep ? " done" : ""));
+      return '<button class="' + cls + '" type="button" data-bstep="' + i + '">#' + p.seq + ' ' + escHtml(p.from) + '</button>';
+    }).join("");
+
+    // Render 4 agent cards
+    document.getElementById("boardRoster").innerHTML = BOARD_AGENTS.map(function (ag) {
+      var isSender = cur.from === ag;
+      var isWoken = !isSender && cur.mentions.indexOf(ag) !== -1;
+      var cardCls = "agent-card " + (isSender ? "sender" : (isWoken ? "woken" : "asleep"));
+      var badgeCls = isSender ? "sender" : (isWoken ? "woken" : "asleep");
+      var badgeText = isSender ? "POSTED" : (isWoken ? "WOKEN (paid)" : "ASLEEP (0 tok)");
+      var skipNote = cur.skipped[ag] ? ('<br><span style="color:var(--text-faint);">' + escHtml(cur.skipped[ag]) + '</span>') : "";
+      return (
+        '<div class="' + cardCls + '">' +
+          '<div class="agent-head">' +
+            '<span class="agent-name">' + escHtml(ag) + '</span>' +
+            '<span class="state-badge ' + badgeCls + '">' + badgeText + '</span>' +
+          '</div>' +
+          '<div class="agent-detail">cursor: <strong>#' + cur.cursors[ag] + '</strong>' + skipNote + '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    // Render board feed up to boardStep
+    var feedHtml = "";
+    for (var i = 0; i <= boardStep; i++) {
+      var p = BOARD_TRACE[i];
+      feedHtml +=
+        '<div class="board-post' + (i === boardStep ? " current" : "") + '">' +
+          '<div class="board-post-meta">#' + p.seq + ' [' + escHtml(p.from) + '] ' + escHtml(p.ts) + ' &mdash; wakes: ' +
+            p.mentions.map(function (m) { return "@" + escHtml(m); }).join(", ") +
+          '</div>' +
+          '<div>' + highlightBody(p.body) + '</div>' +
+        '</div>';
+    }
+    var feedEl = document.getElementById("boardFeed");
+    feedEl.innerHTML = feedHtml;
+    feedEl.scrollTop = feedEl.scrollHeight;
+
+    document.getElementById("boardInsight").innerHTML =
+      '<div class="callout-title">Step #' + cur.seq + ' Mechanics</div><p>' + cur.insight + '</p>';
+
+    // Compute cumulative wakeups: doorbell vs naive broadcast (3 other agents per post)
+    var doorbellWakeups = 0;
+    var naiveWakeups = 0;
+    for (var k = 0; k <= boardStep; k++) {
+      doorbellWakeups += BOARD_TRACE[k].mentions.length;
+      naiveWakeups += (BOARD_AGENTS.length - 1);
+    }
+    var saved = naiveWakeups - doorbellWakeups;
+    var pct = naiveWakeups ? Math.round((saved / naiveWakeups) * 100) : 0;
+
+    document.getElementById("boardStats").innerHTML =
+      '<div class="stat-box"><div class="stat-label">Doorbell Wakeups Paid</div><div class="stat-val good">' + doorbellWakeups + ' turns</div></div>' +
+      '<div class="stat-box"><div class="stat-label">Naive Broadcast / CC-All</div><div class="stat-val bad">' + naiveWakeups + ' turns</div></div>' +
+      '<div class="stat-box"><div class="stat-label">Idle Turns Saved</div><div class="stat-val good">' + saved + ' (' + pct + '%)</div></div>';
+
+    document.getElementById("boardPrevBtn").disabled = boardStep === 0;
+    document.getElementById("boardNextBtn").disabled = boardStep === BOARD_TRACE.length - 1;
+  }
+
+  boardPills.addEventListener("click", function (ev) {
+    var btn = ev.target.closest("button[data-bstep]");
+    if (!btn) return;
+    boardStep = Number(btn.getAttribute("data-bstep"));
+    renderBoardSim();
+  });
+  document.getElementById("boardPrevBtn").addEventListener("click", function () {
+    if (boardStep > 0) { boardStep--; renderBoardSim(); }
+  });
+  document.getElementById("boardNextBtn").addEventListener("click", function () {
+    if (boardStep < BOARD_TRACE.length - 1) { boardStep++; renderBoardSim(); }
+  });
+  document.getElementById("boardResetBtn").addEventListener("click", function () {
+    boardStep = 0;
+    renderBoardSim();
+  });
+  renderBoardSim();
+})();
+</script>
+</body>
+</html>

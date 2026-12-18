@@ -1,0 +1,30 @@
+{
+  "default_backend": "cursor",
+  "roles": {
+    "orchestrator": {
+      "backend": "cursor",
+      "model": "gemini-4-neon-xhigh"
+    },
+    "worker": {
+      "backend": "cursor",
+      "model": "gpt-6.3-astra-xhigh"
+    }
+  },
+  "backends": {
+    "cursor": {
+      "model": "gpt-6.3-astra-xhigh"
+    },
+    "claude": {
+      "model": ""
+    },
+    "codex": {
+      "model": ""
+    },
+    "agy": {
+      "model": ""
+    },
+    "mock": {
+      "model": ""
+    }
+  }
+}

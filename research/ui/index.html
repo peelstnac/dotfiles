@@ -1,0 +1,3518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lab — Research Workbench</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --bg-elev: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --bg-hover: #eef2f7;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-faint: #64748b;
+  --accent: #2563eb;
+  --accent-soft: #dbeafe;
+  --accent-text: #1d4ed8;
+  --green: #15803d;
+  --green-bg: #dcfce7;
+  --red: #b91c1c;
+  --red-bg: #fee2e2;
+  --amber: #b45309;
+  --amber-bg: #fef3c7;
+  --indigo: #4338ca;
+  --indigo-bg: #e0e7ff;
+  --slate: #475569;
+  --slate-bg: #e2e8f0;
+  --teal: #0f766e;
+  --teal-bg: #ccfbf1;
+  --bronze: #78350f;
+  --bronze-bg: #fef3c7;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+  --radius: 8px;
+  --radius-sm: 5px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+html[data-theme="dark"] {
+  --bg: #0b1120;
+  --bg-elev: #111827;
+  --bg-subtle: #1e293b;
+  --bg-hover: #243247;
+  --border: #263449;
+  --border-strong: #3b4c66;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+  --accent: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.18);
+  --accent-text: #93c5fd;
+  --green: #4ade80;
+  --green-bg: rgba(34, 197, 94, 0.16);
+  --red: #f87171;
+  --red-bg: rgba(239, 68, 68, 0.18);
+  --amber: #fbbf24;
+  --amber-bg: rgba(245, 158, 11, 0.18);
+  --indigo: #a5b4fc;
+  --indigo-bg: rgba(99, 102, 241, 0.2);
+  --slate: #cbd5e1;
+  --slate-bg: rgba(148, 163, 184, 0.16);
+  --teal: #5eead4;
+  --teal-bg: rgba(20, 184, 166, 0.18);
+  --bronze: #fcd34d;
+  --bronze-bg: rgba(217, 119, 6, 0.18);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre, .mono { font-family: var(--font-mono); }
+.num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+
+/* Header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  background: var(--text);
+  color: var(--bg-elev);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+}
+.brand-root {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-subtle);
+  padding: 3px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.nav-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.nav-tab:hover { color: var(--text); background: var(--bg-hover); }
+.nav-tab.active {
+  background: var(--bg-elev);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stat-chip {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+/* Buttons & Inputs */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+  font-family: inherit;
+}
+.btn:hover { background: var(--bg-hover); }
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.btn-primary:hover { filter: brightness(1.06); background: var(--accent); }
+.btn-sm { padding: 4px 8px; font-size: 12px; }
+.btn-ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
+.btn-ghost:hover { background: var(--bg-subtle); color: var(--text); }
+
+input[type="text"], input[type="search"], input[type="number"], select {
+  background: var(--bg-elev);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 9px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+}
+input[type="text"]:focus, input[type="search"]:focus, input[type="number"]:focus, select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+label.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Main container */
+.main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Cards & Sections */
+.card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 16px;
+}
+.card-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-body { padding: 14px 16px; }
+
+/* Filter toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.pill-group { display: flex; gap: 4px; flex-wrap: wrap; }
+.pill {
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.pill:hover { border-color: var(--border-strong); color: var(--text); }
+.pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.badge-status-done { background: var(--green-bg); color: var(--green); }
+.badge-status-running { background: var(--accent-soft); color: var(--accent-text); }
+.badge-status-planned { background: var(--indigo-bg); color: var(--indigo); }
+.badge-status-idea { background: var(--slate-bg); color: var(--slate); }
+.badge-status-failed { background: var(--red-bg); color: var(--red); }
+.badge-status-invalidated { background: var(--amber-bg); color: var(--amber); text-decoration: line-through; }
+.badge-status-legacy { background: var(--bronze-bg); color: var(--bronze); }
+.badge-tier-claim { background: var(--green-bg); color: var(--green); border: 1px solid currentColor; }
+.badge-tier-ablation { background: var(--teal-bg); color: var(--teal); }
+.badge-tier-probe { background: var(--slate-bg); color: var(--slate); }
+.badge-verdict-supports { background: var(--green-bg); color: var(--green); }
+.badge-verdict-refutes { background: var(--red-bg); color: var(--red); }
+.badge-verdict-inconclusive { background: var(--amber-bg); color: var(--amber); }
+.badge-tag { background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border); font-weight: 500; }
+.badge-prim { background: var(--bg-subtle); color: var(--text-faint); font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; }
+
+.pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+  animation: pulse 1.6s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Invalidated styling */
+.is-invalidated { opacity: 0.68; }
+.is-invalidated .exp-title { text-decoration: line-through; color: var(--text-muted); }
+
+/* Timeline */
+.date-group { margin-bottom: 20px; }
+.date-heading {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  margin: 0 0 8px 2px;
+  font-family: var(--font-mono);
+}
+.exp-list { display: flex; flex-direction: column; gap: 8px; }
+.exp-row {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 14px;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 14px;
+  align-items: start;
+}
+.exp-row:hover { border-color: var(--accent); background: var(--bg-hover); }
+.exp-row-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.exp-id {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--accent-text);
+}
+.exp-title { font-weight: 600; font-size: 14px; color: var(--text); }
+.exp-sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.exp-metrics-inline {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 420px;
+}
+.metric-chip {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 2px 7px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  white-space: nowrap;
+}
+.metric-chip span { color: var(--text-faint); }
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th, td {
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--text); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--bg-hover); }
+tr.clickable { cursor: pointer; }
+
+/* Warnings & Banners */
+.banner {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  font-size: 13px;
+  border: 1px solid;
+}
+.banner-warn {
+  background: var(--amber-bg);
+  border-color: var(--amber);
+  color: var(--text);
+}
+.banner-danger {
+  background: var(--red-bg);
+  border-color: var(--red);
+  color: var(--text);
+}
+.banner-info {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+/* Pivot form grid */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+
+/* Diff highlighting */
+.diff-changed { background: var(--amber-bg); }
+.delta-pos { color: var(--green); font-weight: 600; }
+.delta-neg { color: var(--red); font-weight: 600; }
+.delta-zero { color: var(--text-faint); }
+
+/* Lineage tree */
+.tree-list { list-style: none; padding-left: 0; margin: 0; }
+.tree-children {
+  list-style: none;
+  margin: 4px 0 4px 20px;
+  padding-left: 16px;
+  border-left: 2px solid var(--border-strong);
+}
+.tree-item { position: relative; margin: 6px 0; }
+.tree-children > .tree-item::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 16px;
+  width: 14px;
+  height: 2px;
+  background: var(--border-strong);
+}
+.tree-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.tree-node:hover { border-color: var(--accent); background: var(--bg-hover); }
+
+/* Markdown rendering */
+.md-box {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.md-box h1, .md-box h2, .md-box h3 {
+  margin: 12px 0 6px;
+  line-height: 1.3;
+}
+.md-box h1 { font-size: 17px; }
+.md-box h2 { font-size: 15px; }
+.md-box h3 { font-size: 13.5px; }
+.md-box p { margin: 6px 0; }
+.md-box ul { margin: 6px 0; padding-left: 20px; }
+.md-box li { margin: 3px 0; }
+.md-box code {
+  background: var(--bg-subtle);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12.5px;
+}
+.md-box pre {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-size: 12px;
+}
+.md-superseded {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+/* Git patch diff */
+.patch-view {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.45;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  max-height: 440px;
+  padding: 8px 0;
+}
+.patch-line { padding: 0 12px; white-space: pre; }
+.patch-add { background: var(--green-bg); color: var(--green); }
+.patch-del { background: var(--red-bg); color: var(--red); }
+.patch-hunk { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+
+/* KPI & Meta Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.kpi-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+.kpi-label {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-faint);
+  word-break: break-word;
+}
+.kpi-val {
+  font-size: 18px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+  color: var(--text);
+}
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 16px;
+  font-size: 12.5px;
+}
+.meta-item-k { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; }
+.meta-item-v { color: var(--text); word-break: break-word; }
+
+/* Curves SVG chart */
+.chart-wrap {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  padding: 8px;
+  overflow: hidden;
+}
+.chart-svg { width: 100%; height: auto; display: block; }
+.chart-tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 12px;
+  box-shadow: var(--shadow-md);
+  min-width: 170px;
+  z-index: 10;
+  display: none;
+}
+.chart-legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+
+/* Samples inspector */
+.sample-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 10px;
+  overflow: hidden;
+  background: var(--bg-elev);
+}
+.sample-head {
+  background: var(--bg-subtle);
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.sample-body { padding: 10px 12px; }
+.sample-block-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  margin-bottom: 3px;
+}
+.sample-pre {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.sample-diff-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 820px) {
+  .sample-diff-grid { grid-template-columns: 1fr; }
+}
+
+/* Media Grid & Before/After Slider */
+.media-grid {
+  display: grid;
+  gap: 12px;
+}
+.media-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+}
+.media-thumb {
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  background: var(--bg);
+  cursor: zoom-in;
+  display: block;
+}
+.media-caption {
+  padding: 7px 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+}
+.compare-stage {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  margin: 10px auto;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  user-select: none;
+}
+.compare-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.compare-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.compare-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.compare-handle {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+.compare-label {
+  position: absolute;
+  top: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  pointer-events: none;
+}
+.compare-label-left { left: 10px; }
+.compare-label-right { right: 10px; }
+
+/* Figure Gallery */
+.fig-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 14px;
+}
+.fig-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.fig-preview {
+  padding: 12px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  border-bottom: 1px solid var(--border);
+}
+html[data-theme="dark"] .fig-preview.is-vl { background: var(--bg-subtle); }
+.fig-preview img { max-width: 100%; max-height: 340px; cursor: zoom-in; }
+
+/* Lightbox modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.82);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-box {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  max-width: 94vw;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.modal-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.modal-body {
+  padding: 14px;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-body img { max-width: 88vw; max-height: 78vh; object-fit: contain; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: var(--text);
+  color: var(--bg-elev);
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+  z-index: 120;
+}
+.toast.show { opacity: 1; }
+
+/* Utility */
+.empty-state {
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--text-faint);
+  font-size: 13.5px;
+}
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 960px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+.details-box summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 0;
+  color: var(--text);
+}
+.muted { color: var(--text-muted); }
+.faint { color: var(--text-faint); }
+.small { font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand" id="brand-home" title="Go to By Date view">
+    <span class="brand-logo">lab</span>
+    <span class="brand-root mono" id="root-label">loading...</span>
+  </div>
+  <nav class="nav-tabs" aria-label="Workbench Views">
+    <button class="nav-tab active" data-view="date">By Date</button>
+    <button class="nav-tab" data-view="topic">By Topic</button>
+    <button class="nav-tab" data-view="pivot">Registry &amp; Pivot</button>
+    <button class="nav-tab" data-view="tree">Lineage Tree</button>
+    <button class="nav-tab" data-view="context">Context &amp; Worktrees</button>
+  </nav>
+  <div class="topbar-right">
+    <span id="status-summary" class="stat-chip">0 runs</span>
+    <button class="btn btn-sm" id="btn-refresh" title="Reload from disk">Refresh</button>
+    <button class="btn btn-sm" id="btn-theme" title="Toggle light/dark theme">Theme</button>
+  </div>
+</header>
+
+<main class="main" id="app-root">
+  <div class="empty-state">Loading research ledger...</div>
+</main>
+
+<div class="modal-backdrop" id="lightbox-modal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span id="lightbox-title" class="mono small"></span>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm" id="lightbox-prev">Prev</button>
+        <button class="btn btn-sm" id="lightbox-next">Next</button>
+        <button class="btn btn-sm" id="lightbox-close">Close</button>
+      </div>
+    </div>
+    <div class="modal-body" id="lightbox-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const PALETTE = [
+    "#2563eb", "#dc2626", "#16a34a", "#d97706", "#7c3aed",
+    "#0891b2", "#db2777", "#65a30d", "#ea580c", "#4f46e5"
+  ];
+  const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".avif"]);
+  const VIDEO_EXTS = new Set([".mp4", ".webm", ".mov", ".ogg"]);
+  const FIGURE_EXTS = new Set([".svg", ".png"]);
+
+  const state = {
+    view: "date",
+    selectedExpId: null,
+    overview: null,
+    experiments: [],
+    expDetailCache: new Map(),
+    curvesCache: new Map(),
+    vlSpecCache: new Map(),
+    filters: {
+      search: "",
+      status: "all",
+      tier: "all",
+      thread: "",
+      showInvalidated: false
+    },
+    pivot: {
+      thread: "",
+      status: "",
+      tier: "",
+      where: "",
+      include_invalidated: false,
+      rows: "",
+      cols: "",
+      valMetric: "",
+      valAgg: "mean_std",
+      valRaw: "",
+      delta_vs: "",
+      sort: "",
+      limit: "",
+      result: null,
+      showExport: "",
+      clientSortCol: null,
+      clientSortAsc: true
+    },
+    registrySort: { col: "id", asc: false },
+    diff: { a: "", b: "", changedOnly: false },
+    context: { showSuperseded: false, showAllWorktrees: false },
+    detailUi: {
+      curveX: "",
+      curveYs: [],
+      curveEma: 0,
+      curveLogX: false,
+      overlayIds: [],
+      sampleSearch: "",
+      sampleFilter: "all",
+      sampleTag: "",
+      sampleSort: "order",
+      samplePage: 1,
+      samplePageSize: 15,
+      mediaCols: null,
+      compareMode: false,
+      compareLeft: "",
+      compareRight: "",
+      comparePos: 50
+    },
+    lightbox: { items: [], idx: 0 }
+  };
+
+  /* ---------------- Safe Helpers ---------------- */
+
+  function esc(val) {
+    if (val === null || val === undefined) return "";
+    return String(val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function safeExternalUrl(raw) {
+    if (!raw || typeof raw !== "string") return null;
+    try {
+      const u = new URL(raw.trim());
+      if (u.protocol === "http:" || u.protocol === "https:") return u.href;
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  function artifactUrl(expId, relpath) {
+    const cleanRel = String(relpath || "")
+      .split("/")
+      .filter(Boolean)
+      .map(encodeURIComponent)
+      .join("/");
+    return "/api/experiments/" + encodeURIComponent(expId) + "/artifact/" + cleanRel;
+  }
+
+  function extOf(path) {
+    const p = String(path || "").toLowerCase();
+    if (p.endsWith(".vl.json")) return ".vl.json";
+    const i = p.lastIndexOf(".");
+    return i >= 0 ? p.slice(i) : "";
+  }
+
+  function flattenObj(obj, prefix, out) {
+    const acc = out || {};
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return acc;
+    for (const [k, v] of Object.entries(obj)) {
+      const key = prefix ? prefix + "." + k : k;
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        flattenObj(v, key, acc);
+      } else {
+        acc[key] = v;
+      }
+    }
+    return acc;
+  }
+
+  function fmtVal(v) {
+    if (v === null || v === undefined || v === "") return "—";
+    if (typeof v === "number") {
+      if (!Number.isFinite(v)) return String(v);
+      if (Number.isInteger(v)) return String(v);
+      const abs = Math.abs(v);
+      if (abs > 0 && abs < 0.0001) return v.toExponential(2);
+      return Number(v.toFixed(4)).toString();
+    }
+    if (typeof v === "boolean") return v ? "true" : "false";
+    if (typeof v === "object") return JSON.stringify(v);
+    return String(v);
+  }
+
+  function fmtDateShort(iso) {
+    if (!iso) return "unknown";
+    const m = String(iso).match(/^(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : String(iso).slice(0, 10);
+  }
+
+  function expSortNum(id) {
+    const m = String(id || "").match(/(\d+)/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  async function copyText(text, label) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      showToast("Copied " + (label || "to clipboard"));
+    } catch (_) {
+      showToast("Copy failed");
+    }
+  }
+
+  function renderMarkdownSafe(md, opts) {
+    const hideSuperseded = opts && opts.hideSuperseded;
+    const raw = String(md || "");
+    if (!raw.trim()) return '<span class="faint">Empty.</span>';
+    const lines = raw.replace(/\r\n/g, "\n").split("\n");
+    const out = [];
+    let inCode = false;
+    let inList = false;
+
+    function closeList() {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+    }
+
+    function inlineFmt(s) {
+      let t = esc(s);
+      t = t.replace(/`([^`]+)`/g, "<code>$1</code>");
+      t = t.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      return t;
+    }
+
+    for (const line of lines) {
+      if (line.trim().startsWith("```")) {
+        closeList();
+        if (!inCode) {
+          out.push("<pre><code>");
+          inCode = true;
+        } else {
+          out.push("</code></pre>");
+          inCode = false;
+        }
+        continue;
+      }
+      if (inCode) {
+        out.push(esc(line) + "\n");
+        continue;
+      }
+      const isSuperseded = line.includes("[SUPERSEDED]");
+      if (hideSuperseded && isSuperseded) continue;
+      const trimmed = line.trim();
+      if (!trimmed) {
+        closeList();
+        continue;
+      }
+      const hm = trimmed.match(/^(#{1,3})\s+(.*)$/);
+      if (hm) {
+        closeList();
+        const lvl = hm[1].length;
+        out.push("<h" + lvl + ">" + inlineFmt(hm[2]) + "</h" + lvl + ">");
+        continue;
+      }
+      const lm = trimmed.match(/^[-*]\s+(.*)$/);
+      if (lm) {
+        if (!inList) {
+          out.push("<ul>");
+          inList = true;
+        }
+        out.push(
+          "<li" + (isSuperseded ? ' class="md-superseded"' : "") + ">" +
+          inlineFmt(lm[1]) +
+          "</li>"
+        );
+        continue;
+      }
+      closeList();
+      out.push(
+        "<p" + (isSuperseded ? ' class="md-superseded"' : "") + ">" +
+        inlineFmt(trimmed) +
+        "</p>"
+      );
+    }
+    if (inCode) out.push("</code></pre>");
+    closeList();
+    return '<div class="md-box">' + out.join("") + "</div>";
+  }
+
+  function statusBadge(status) {
+    const s = String(status || "unknown");
+    const dot = s === "running" ? '<span class="pulse-dot"></span>' : "";
+    return '<span class="badge badge-status-' + esc(s) + '">' + dot + esc(s) + "</span>";
+  }
+
+  function tierBadge(tier) {
+    if (!tier) return "";
+    return '<span class="badge badge-tier-' + esc(tier) + '">' + esc(tier) + "</span>";
+  }
+
+  function verdictBadge(verdict) {
+    if (!verdict) return "";
+    return '<span class="badge badge-verdict-' + esc(verdict) + '">' + esc(verdict) + "</span>";
+  }
+
+  /* ---------------- API ---------------- */
+
+  async function apiJson(url) {
+    const resp = await fetch(url, { cache: "no-store" });
+    const data = await resp.json();
+    if (!resp.ok) {
+      throw new Error((data && data.error) || ("HTTP " + resp.status));
+    }
+    return data;
+  }
+
+  async function loadAllData() {
+    const [overview, expResp] = await Promise.all([
+      apiJson("/api/overview"),
+      apiJson("/api/experiments")
+    ]);
+    state.overview = overview;
+    state.experiments = Array.isArray(expResp.experiments) ? expResp.experiments : [];
+    state.expDetailCache.clear();
+    state.curvesCache.clear();
+    state.vlSpecCache.clear();
+
+    // Update topbar
+    const rootStr = String(overview.root || "");
+    const parts = rootStr.split("/").filter(Boolean);
+    const shortRoot = parts.length >= 2 ? parts.slice(-2).join("/") : rootStr;
+    const rootEl = document.getElementById("root-label");
+    rootEl.textContent = shortRoot || "lab";
+    rootEl.title = rootStr;
+
+    const counts = overview.counts_by_status || {};
+    const total = state.experiments.length;
+    const partsSummary = [total + " runs"];
+    if (counts.running) partsSummary.push(counts.running + " running");
+    if (counts.done) partsSummary.push(counts.done + " done");
+    if (counts.failed) partsSummary.push(counts.failed + " failed");
+    document.getElementById("status-summary").textContent = partsSummary.join(" · ");
+
+    // Default diff selection if unset
+    if (state.experiments.length >= 2) {
+      const ids = state.experiments.map(e => e.id);
+      if (!state.diff.a || !ids.includes(state.diff.a)) state.diff.a = ids[0];
+      if (!state.diff.b || !ids.includes(state.diff.b)) state.diff.b = ids[ids.length - 1];
+    } else if (state.experiments.length === 1) {
+      state.diff.a = state.experiments[0].id;
+      state.diff.b = state.experiments[0].id;
+    }
+  }
+
+  async function fetchExperimentBundle(expId) {
+    if (state.expDetailCache.has(expId)) {
+      return state.expDetailCache.get(expId);
+    }
+    const base = "/api/experiments/" + encodeURIComponent(expId);
+    const [detail, curves, samples, table] = await Promise.all([
+      apiJson(base),
+      apiJson(base + "/curves").catch(() => ({ rows: [] })),
+      apiJson(base + "/samples").catch(() => ({ rows: [] })),
+      apiJson(base + "/table").catch(() => ({ headers: [], rows: [] }))
+    ]);
+    const bundle = {
+      detail,
+      curves: Array.isArray(curves.rows) ? curves.rows : [],
+      samples: Array.isArray(samples.rows) ? samples.rows : [],
+      table: {
+        headers: Array.isArray(table.headers) ? table.headers : [],
+        rows: Array.isArray(table.rows) ? table.rows : []
+      }
+    };
+    state.expDetailCache.set(expId, bundle);
+    state.curvesCache.set(expId, bundle.curves);
+    return bundle;
+  }
+
+  async function fetchCurvesFor(expId) {
+    if (state.curvesCache.has(expId)) return state.curvesCache.get(expId);
+    const resp = await apiJson("/api/experiments/" + encodeURIComponent(expId) + "/curves");
+    const rows = Array.isArray(resp.rows) ? resp.rows : [];
+    state.curvesCache.set(expId, rows);
+    return rows;
+  }
+
+  async function runPivotQuery() {
+    const p = state.pivot;
+    const qs = new URLSearchParams();
+    if (p.thread) qs.set("thread", p.thread);
+    if (p.status) qs.set("status", p.status);
+    if (p.tier) qs.set("tier", p.tier);
+    if (p.include_invalidated) qs.set("include_invalidated", "true");
+    if (p.where) {
+      for (const expr of p.where.split(/[;,]/).map(s => s.trim()).filter(Boolean)) {
+        qs.append("where", expr);
+      }
+    }
+    if (p.rows) qs.set("rows", p.rows);
+    if (p.cols) qs.set("cols", p.cols);
+    const valSpec = p.valRaw.trim() || (
+      p.valMetric
+        ? (p.valMetric.includes(":") || p.valMetric.includes(",") ? p.valMetric : p.valMetric + ":" + (p.valAgg || "mean_std"))
+        : ""
+    );
+    if (valSpec) qs.set("val", valSpec);
+    if (p.delta_vs) qs.set("delta_vs", p.delta_vs);
+    if (p.sort) qs.set("sort", p.sort);
+    if (p.limit) qs.set("limit", p.limit);
+
+    try {
+      p.result = await apiJson("/api/table?" + qs.toString());
+      p.error = null;
+      p.clientSortCol = null;
+    } catch (err) {
+      p.error = String(err.message || err);
+    }
+  }
+
+  /* ---------------- Filtering ---------------- */
+
+  function filterExperiments(exps, opts) {
+    const f = opts || state.filters;
+    const q = String(f.search || "").trim().toLowerCase();
+    return exps.filter(exp => {
+      if (!f.showInvalidated && exp.status === "invalidated" && f.status !== "invalidated") {
+        return false;
+      }
+      if (f.status && f.status !== "all" && exp.status !== f.status) return false;
+      if (f.tier && f.tier !== "all" && (exp.tier || "") !== f.tier) return false;
+      if (f.thread && (exp.thread || "") !== f.thread) return false;
+      if (q) {
+        const hay = [
+          exp.id, exp.title, exp.thread, exp.status, exp.tier, exp.verdict,
+          exp.takeaway, exp.decision_rule, exp.branch, exp.host,
+          (exp.tags || []).join(" "),
+          JSON.stringify(exp.params || {}),
+          JSON.stringify(exp.metrics || {})
+        ].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function observedKeys() {
+    const paramKeys = new Set();
+    const metricKeys = new Set();
+    for (const e of state.experiments) {
+      for (const k of Object.keys(flattenObj(e.params || {}))) paramKeys.add(k);
+      for (const k of Object.keys(flattenObj(e.metrics || {}))) metricKeys.add(k);
+      for (const k of Object.keys(flattenObj(e.live || {}))) metricKeys.add(k);
+    }
+    return {
+      params: Array.from(paramKeys).sort(),
+      metrics: Array.from(metricKeys).sort()
+    };
+  }
+
+  /* ---------------- Navigation & Hash ---------------- */
+
+  function setNavActive(view) {
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+      btn.classList.toggle("active", !state.selectedExpId && btn.dataset.view === view);
+    });
+  }
+
+  function navigateView(view) {
+    state.selectedExpId = null;
+    state.view = view;
+    if (window.location.hash !== "#" + view) {
+      history.replaceState(null, "", "#" + view);
+    }
+    setNavActive(view);
+    render();
+  }
+
+  async function openExperiment(expId) {
+    state.selectedExpId = expId;
+    state.detailUi = {
+      curveX: "",
+      curveYs: [],
+      curveEma: 0,
+      curveLogX: false,
+      overlayIds: [],
+      sampleSearch: "",
+      sampleFilter: "all",
+      sampleTag: "",
+      sampleSort: "order",
+      samplePage: 1,
+      samplePageSize: 15,
+      mediaCols: null,
+      compareMode: false,
+      compareLeft: "",
+      compareRight: "",
+      comparePos: 50
+    };
+    const targetHash = "#exp/" + encodeURIComponent(expId);
+    if (window.location.hash !== targetHash) {
+      history.pushState(null, "", targetHash);
+    }
+    setNavActive("");
+    const root = document.getElementById("app-root");
+    root.innerHTML = '<div class="empty-state">Loading ' + esc(expId) + "...</div>";
+    try {
+      await fetchExperimentBundle(expId);
+      render();
+    } catch (err) {
+      root.innerHTML =
+        '<div class="banner banner-danger">Failed to load ' + esc(expId) + ": " + esc(err.message) + "</div>" +
+        '<button class="btn" id="btn-back-err">Back to Workbench</button>';
+      document.getElementById("btn-back-err").onclick = () => navigateView(state.view);
+    }
+  }
+
+  function syncFromHash() {
+    const h = window.location.hash || "";
+    if (h.startsWith("#exp/")) {
+      const id = decodeURIComponent(h.slice(5));
+      if (id && state.selectedExpId !== id) {
+        openExperiment(id);
+        return;
+      }
+    } else {
+      const v = h.replace(/^#/, "");
+      if (["date", "topic", "pivot", "tree", "context"].includes(v)) {
+        state.selectedExpId = null;
+        state.view = v;
+        setNavActive(v);
+        render();
+      }
+    }
+  }
+
+  /* ---------------- View 1: By Date ---------------- */
+
+  function renderExpRowHtml(exp) {
+    const invCls = exp.status === "invalidated" ? " is-invalidated" : "";
+    const flatMetrics = flattenObj(exp.metrics || {});
+    const flatLive = flattenObj(exp.live || {});
+    const metricPairs = Object.entries(flatMetrics).slice(0, 4);
+    const livePairs = exp.status === "running" ? Object.entries(flatLive).slice(0, 2) : [];
+
+    const prims = [];
+    if (exp.has_curves) prims.push("curves");
+    if (exp.has_samples) prims.push("samples");
+    if (exp.has_table) prims.push("table");
+    if (Array.isArray(exp.artifacts) && exp.artifacts.length) {
+      prims.push(exp.artifacts.length + " art");
+    }
+
+    const subtitle = exp.status === "invalidated" && exp.invalidated_reason
+      ? "Invalidated: " + exp.invalidated_reason + (exp.superseded_by ? " (superseded by " + exp.superseded_by + ")" : "")
+      : (exp.takeaway || exp.decision_rule || "");
+
+    return (
+      '<div class="exp-row' + invCls + '" data-exp-id="' + esc(exp.id) + '">' +
+        "<div>" +
+          '<div class="exp-row-head">' +
+            '<span class="exp-id">' + esc(exp.id) + "</span>" +
+            statusBadge(exp.status) +
+            tierBadge(exp.tier) +
+            verdictBadge(exp.verdict) +
+            (exp.thread ? '<span class="badge badge-tag">' + esc(exp.thread) + "</span>" : "") +
+            '<span class="exp-title">' + esc(exp.title) + "</span>" +
+          "</div>" +
+          '<div class="exp-sub">' +
+            (subtitle ? "<span>" + esc(subtitle) + "</span>" : "") +
+            (exp.parent ? '<span class="mono faint">parent:' + esc(exp.parent) + "</span>" : "") +
+            (exp.branch ? '<span class="mono faint">@' + esc(exp.branch) + "</span>" : "") +
+            (exp.status === "running" && exp.host ? '<span class="mono faint">host:' + esc(exp.host) + "</span>" : "") +
+            (exp.status === "running" && exp.updated_at ? '<span class="mono faint">upd:' + esc(fmtDateShort(exp.updated_at)) + "</span>" : "") +
+            prims.map(p => '<span class="badge badge-prim">' + esc(p) + "</span>").join("") +
+          "</div>" +
+        "</div>" +
+        '<div class="exp-metrics-inline">' +
+          livePairs.map(([k, v]) =>
+            '<span class="metric-chip"><span>live.' + esc(k) + ":</span> " + esc(fmtVal(v)) + "</span>"
+          ).join("") +
+          metricPairs.map(([k, v]) =>
+            '<span class="metric-chip"><span>' + esc(k) + ":</span> " + esc(fmtVal(v)) + "</span>"
+          ).join("") +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function renderDateView(root) {
+    const threads = (state.overview && state.overview.threads) || [];
+    const statuses = ["all", "running", "done", "planned", "idea", "failed", "legacy", "invalidated"];
+    const tiers = ["all", "claim", "ablation", "probe"];
+    const filtered = filterExperiments(state.experiments);
+    const sorted = filtered.slice().sort((a, b) => {
+      const ta = String(b.updated_at || b.created_at || "");
+      const tb = String(a.updated_at || a.created_at || "");
+      if (ta !== tb) return ta.localeCompare(tb);
+      return expSortNum(b.id) - expSortNum(a.id);
+    });
+
+    const groups = new Map();
+    for (const exp of sorted) {
+      const day = fmtDateShort(exp.updated_at || exp.created_at);
+      if (!groups.has(day)) groups.set(day, []);
+      groups.get(day).push(exp);
+    }
+
+    let html =
+      '<div class="card"><div class="card-body">' +
+      '<div class="toolbar">' +
+        '<input type="search" id="f-search" placeholder="Search ID, title, thread, params, metrics... (/)" value="' + esc(state.filters.search) + '" style="min-width:260px;flex:1;">' +
+        '<select id="f-thread">' +
+          '<option value="">All threads</option>' +
+          threads.map(t => '<option value="' + esc(t) + '"' + (state.filters.thread === t ? " selected" : "") + ">" + esc(t) + "</option>").join("") +
+        "</select>" +
+        '<label class="check-label"><input type="checkbox" id="f-inv"' + (state.filters.showInvalidated ? " checked" : "") + "> Show invalidated</label>" +
+      "</div>" +
+      '<div class="toolbar" style="margin-bottom:0;">' +
+        '<span class="small faint">Status:</span>' +
+        '<div class="pill-group">' +
+          statuses.map(s =>
+            '<button class="pill' + (state.filters.status === s ? " active" : "") + '" data-filter-status="' + esc(s) + '">' + esc(s) + "</button>"
+          ).join("") +
+        "</div>" +
+        '<span class="small faint" style="margin-left:8px;">Tier:</span>' +
+        '<div class="pill-group">' +
+          tiers.map(t =>
+            '<button class="pill' + (state.filters.tier === t ? " active" : "") + '" data-filter-tier="' + esc(t) + '">' + esc(t) + "</button>"
+          ).join("") +
+        "</div>" +
+      "</div>" +
+      "</div></div>";
+
+    if (!sorted.length) {
+      html += '<div class="empty-state">No experiments match the current filters.</div>';
+    } else {
+      for (const [day, items] of groups.entries()) {
+        html +=
+          '<section class="date-group">' +
+          '<h3 class="date-heading">' + esc(day) + " (" + items.length + ")</h3>" +
+          '<div class="exp-list">' +
+          items.map(renderExpRowHtml).join("") +
+          "</div></section>";
+      }
+    }
+
+    root.innerHTML = html;
+
+    const searchEl = document.getElementById("f-search");
+    searchEl.oninput = () => {
+      state.filters.search = searchEl.value;
+      render();
+      const el = document.getElementById("f-search");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    };
+    document.getElementById("f-thread").onchange = (e) => {
+      state.filters.thread = e.target.value;
+      render();
+    };
+    document.getElementById("f-inv").onchange = (e) => {
+      state.filters.showInvalidated = e.target.checked;
+      render();
+    };
+    root.querySelectorAll("[data-filter-status]").forEach(btn => {
+      btn.onclick = () => { state.filters.status = btn.dataset.filterStatus; render(); };
+    });
+    root.querySelectorAll("[data-filter-tier]").forEach(btn => {
+      btn.onclick = () => { state.filters.tier = btn.dataset.filterTier; render(); };
+    });
+    bindExpRowClicks(root);
+  }
+
+  /* ---------------- View 2: By Topic / Thread ---------------- */
+
+  function renderTopicView(root) {
+    const filtered = filterExperiments(state.experiments, {
+      search: state.filters.search,
+      status: "all",
+      tier: "all",
+      thread: "",
+      showInvalidated: state.filters.showInvalidated
+    });
+
+    const byThread = new Map();
+    for (const exp of filtered) {
+      const key = (exp.thread || "").trim() || "(unassigned)";
+      if (!byThread.has(key)) byThread.set(key, []);
+      byThread.get(key).push(exp);
+    }
+    const threadKeys = Array.from(byThread.keys()).sort((a, b) => {
+      if (a === "(unassigned)") return 1;
+      if (b === "(unassigned)") return -1;
+      return a.localeCompare(b);
+    });
+
+    let html =
+      '<div class="card"><div class="card-body"><div class="toolbar" style="margin-bottom:0;">' +
+        '<input type="search" id="t-search" placeholder="Filter topics or experiments..." value="' + esc(state.filters.search) + '" style="min-width:260px;flex:1;">' +
+        '<label class="check-label"><input type="checkbox" id="t-inv"' + (state.filters.showInvalidated ? " checked" : "") + "> Show invalidated</label>" +
+      "</div></div></div>";
+
+    if (!threadKeys.length) {
+      html += '<div class="empty-state">No experiments found.</div>';
+    } else {
+      for (const tKey of threadKeys) {
+        const items = byThread.get(tKey).slice().sort((a, b) => expSortNum(b.id) - expSortNum(a.id));
+        const stCounts = {};
+        let claims = 0;
+        for (const it of items) {
+          stCounts[it.status] = (stCounts[it.status] || 0) + 1;
+          if (it.tier === "claim") claims++;
+        }
+        const statsBadges = Object.entries(stCounts)
+          .map(([st, n]) => '<span class="badge badge-status-' + esc(st) + '">' + esc(st) + ": " + n + "</span>")
+          .join(" ");
+
+        html +=
+          '<div class="card">' +
+            '<div class="card-header">' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<h3 class="card-title">' + esc(tKey) + "</h3>" +
+                '<span class="stat-chip">' + items.length + " runs</span>" +
+                (claims ? '<span class="badge badge-tier-claim">' + claims + " claim</span>" : "") +
+                statsBadges +
+              "</div>" +
+              (tKey !== "(unassigned)"
+                ? '<button class="btn btn-sm" data-pivot-thread="' + esc(tKey) + '">Pivot this thread</button>'
+                : "") +
+            "</div>" +
+            '<div class="card-body" style="padding:10px 14px;">' +
+              '<div class="exp-list">' + items.map(renderExpRowHtml).join("") + "</div>" +
+            "</div>" +
+          "</div>";
+      }
+    }
+
+    root.innerHTML = html;
+    const sEl = document.getElementById("t-search");
+    sEl.oninput = () => {
+      state.filters.search = sEl.value;
+      render();
+      const el = document.getElementById("t-search");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    };
+    document.getElementById("t-inv").onchange = (e) => {
+      state.filters.showInvalidated = e.target.checked;
+      render();
+    };
+    root.querySelectorAll("[data-pivot-thread]").forEach(btn => {
+      btn.onclick = async () => {
+        state.pivot.thread = btn.dataset.pivotThread;
+        await runPivotQuery();
+        navigateView("pivot");
+      };
+    });
+    bindExpRowClicks(root);
+  }
+
+  /* ---------------- View 3: Registry, Pivot Builder & 2-Run Diff ---------------- */
+
+  function renderPivotTableHtml(res) {
+    if (!res) return '<div class="empty-state">Run a query to build a table or pivot.</div>';
+    const headers = res.headers || [];
+    let rows = (res.rows || []).slice();
+
+    if (state.pivot.clientSortCol !== null && headers[state.pivot.clientSortCol] !== undefined) {
+      const idx = state.pivot.clientSortCol;
+      const dir = state.pivot.clientSortAsc ? 1 : -1;
+      rows.sort((a, b) => {
+        const va = a[idx], vb = b[idx];
+        const na = parseFloat(va), nb = parseFloat(vb);
+        if (!Number.isNaN(na) && !Number.isNaN(nb)) return (na - nb) * dir;
+        return String(va ?? "").localeCompare(String(vb ?? "")) * dir;
+      });
+    }
+
+    let out = "";
+    if (Array.isArray(res.warnings) && res.warnings.length) {
+      out +=
+        '<div class="banner banner-warn"><strong>Warnings:</strong><ul style="margin:4px 0 0;padding-left:18px;">' +
+        res.warnings.map(w => "<li>" + esc(w) + "</li>").join("") +
+        "</ul></div>";
+    }
+
+    out +=
+      '<div class="toolbar" style="justify-content:space-between;">' +
+        '<span class="small faint">' + rows.length + " row(s) · " + headers.length + " column(s)</span>" +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button class="btn btn-sm" id="btn-copy-md">Copy Markdown</button>' +
+          '<button class="btn btn-sm" id="btn-copy-latex">Copy LaTeX</button>' +
+          '<button class="btn btn-sm" id="btn-copy-csv">Copy CSV</button>' +
+          '<button class="btn btn-sm btn-ghost" id="btn-toggle-md">' + (state.pivot.showExport === "md" ? "Hide MD" : "Preview MD") + "</button>" +
+          '<button class="btn btn-sm btn-ghost" id="btn-toggle-latex">' + (state.pivot.showExport === "latex" ? "Hide LaTeX" : "Preview LaTeX") + "</button>" +
+        "</div>" +
+      "</div>";
+
+    if (state.pivot.showExport === "md") {
+      out += '<pre class="sample-pre">' + esc(res.markdown || "") + "</pre>";
+    } else if (state.pivot.showExport === "latex") {
+      out += '<pre class="sample-pre">' + esc(res.latex || "") + "</pre>";
+    }
+
+    if (!headers.length) {
+      out += '<div class="empty-state">Query returned no columns.</div>';
+      return out;
+    }
+
+    out += '<div class="table-wrap"><table><thead><tr>';
+    headers.forEach((h, idx) => {
+      const arrow = state.pivot.clientSortCol === idx ? (state.pivot.clientSortAsc ? " ▲" : " ▼") : "";
+      out += '<th class="sortable" data-piv-sort="' + idx + '">' + esc(h) + arrow + "</th>";
+    });
+    out += "</tr></thead><tbody>";
+
+    if (!rows.length) {
+      out += '<tr><td colspan="' + headers.length + '" class="empty-state">No matching rows.</td></tr>';
+    } else {
+      for (const row of rows) {
+        out += "<tr>";
+        row.forEach((cell, cidx) => {
+          const s = cell === null || cell === undefined ? "" : String(cell);
+          const isExpId = headers[cidx] === "id" && /^EXP-\d+/i.test(s);
+          if (isExpId) {
+            out += '<td><a href="#exp/' + encodeURIComponent(s) + '" class="mono" data-exp-link="' + esc(s) + '">' + esc(s) + "</a></td>";
+          } else {
+            const cls = typeof cell === "number" ? "num" : "";
+            out += '<td class="' + cls + '">' + esc(fmtVal(cell)) + "</td>";
+          }
+        });
+        out += "</tr>";
+      }
+    }
+    out += "</tbody></table></div>";
+    return out;
+  }
+
+  function renderDiffSectionHtml() {
+    const exps = state.experiments;
+    if (!exps.length) return '<div class="empty-state">No experiments to compare yet.</div>';
+    const expA = exps.find(e => e.id === state.diff.a) || exps[0];
+    const expB = exps.find(e => e.id === state.diff.b) || exps[exps.length - 1];
+
+    const optsHtml = (selected) => exps.map(e =>
+      '<option value="' + esc(e.id) + '"' + (e.id === selected ? " selected" : "") + ">" +
+      esc(e.id + " — " + e.title + " [" + e.status + "]") + "</option>"
+    ).join("");
+
+    const provFields = [
+      ["Status", expA.status, expB.status],
+      ["Tier", expA.tier, expB.tier],
+      ["Verdict", expA.verdict, expB.verdict],
+      ["Thread", expA.thread, expB.thread],
+      ["Parent", expA.parent, expB.parent],
+      ["Git SHA", expA.git_sha, expB.git_sha],
+      ["Branch", expA.branch, expB.branch],
+      ["Worktree", expA.worktree, expB.worktree],
+      ["Host", expA.host, expB.host],
+      ["Output Dir", expA.output_dir, expB.output_dir],
+      ["Command", expA.command, expB.command],
+      ["Decision Rule", expA.decision_rule, expB.decision_rule],
+      ["Takeaway", expA.takeaway, expB.takeaway]
+    ];
+
+    const pA = flattenObj(expA.params || {});
+    const pB = flattenObj(expB.params || {});
+    const allParamKeys = Array.from(new Set([...Object.keys(pA), ...Object.keys(pB)])).sort();
+
+    const mA = Object.assign({}, flattenObj(expA.live || {}), flattenObj(expA.metrics || {}));
+    const mB = Object.assign({}, flattenObj(expB.live || {}), flattenObj(expB.metrics || {}));
+    const allMetricKeys = Array.from(new Set([...Object.keys(mA), ...Object.keys(mB)])).sort();
+
+    const paramRows = allParamKeys.filter(k => !state.diff.changedOnly || JSON.stringify(pA[k]) !== JSON.stringify(pB[k]));
+    const metricRows = allMetricKeys.filter(k => !state.diff.changedOnly || JSON.stringify(mA[k]) !== JSON.stringify(mB[k]));
+
+    let html =
+      '<div class="toolbar">' +
+        '<label class="small faint">Run A:</label>' +
+        '<select id="diff-a" style="max-width:340px;">' + optsHtml(expA.id) + "</select>" +
+        '<button class="btn btn-sm" id="diff-swap">Swap</button>' +
+        '<label class="small faint">Run B:</label>' +
+        '<select id="diff-b" style="max-width:340px;">' + optsHtml(expB.id) + "</select>" +
+        '<label class="check-label"><input type="checkbox" id="diff-changed"' + (state.diff.changedOnly ? " checked" : "") + "> Changed only</label>" +
+      "</div>";
+
+    // Metrics diff table
+    html += '<h4 style="margin:10px 0 6px;font-size:12.5px;text-transform:uppercase;color:var(--text-faint);">Metrics Comparison</h4>';
+    if (!metricRows.length) {
+      html += '<p class="small faint">No metric differences.</p>';
+    } else {
+      html +=
+        '<div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr>' +
+        "<th>Metric</th><th>" + esc(expA.id) + "</th><th>" + esc(expB.id) + "</th><th>Delta (B - A)</th><th>Rel %</th>" +
+        "</tr></thead><tbody>";
+      for (const k of metricRows) {
+        const va = mA[k], vb = mB[k];
+        const changed = JSON.stringify(va) !== JSON.stringify(vb);
+        let deltaStr = "—", pctStr = "—", dCls = "delta-zero";
+        if (typeof va === "number" && typeof vb === "number") {
+          const d = vb - va;
+          deltaStr = (d > 0 ? "+" : "") + fmtVal(d);
+          dCls = d > 0 ? "delta-pos" : (d < 0 ? "delta-neg" : "delta-zero");
+          if (va !== 0) {
+            const pct = (d / Math.abs(va)) * 100;
+            pctStr = (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
+          }
+        }
+        html +=
+          '<tr class="' + (changed ? "diff-changed" : "") + '">' +
+          '<td class="mono">' + esc(k) + "</td>" +
+          '<td class="num">' + esc(fmtVal(va)) + "</td>" +
+          '<td class="num">' + esc(fmtVal(vb)) + "</td>" +
+          '<td class="num ' + dCls + '">' + esc(deltaStr) + "</td>" +
+          '<td class="num ' + dCls + '">' + esc(pctStr) + "</td>" +
+          "</tr>";
+      }
+      html += "</tbody></table></div>";
+    }
+
+    // Params diff table
+    html += '<h4 style="margin:10px 0 6px;font-size:12.5px;text-transform:uppercase;color:var(--text-faint);">Params &amp; Config</h4>';
+    if (!paramRows.length) {
+      html += '<p class="small faint">No parameter differences.</p>';
+    } else {
+      html +=
+        '<div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr>' +
+        "<th>Param</th><th>" + esc(expA.id) + "</th><th>" + esc(expB.id) + "</th>" +
+        "</tr></thead><tbody>";
+      for (const k of paramRows) {
+        const va = pA[k], vb = pB[k];
+        const changed = JSON.stringify(va) !== JSON.stringify(vb);
+        html +=
+          '<tr class="' + (changed ? "diff-changed" : "") + '">' +
+          '<td class="mono">' + esc(k) + "</td>" +
+          '<td class="mono">' + esc(fmtVal(va)) + "</td>" +
+          '<td class="mono">' + esc(fmtVal(vb)) + "</td>" +
+          "</tr>";
+      }
+      html += "</tbody></table></div>";
+    }
+
+    // Provenance diff table
+    const shownProv = provFields.filter(([, a, b]) => !state.diff.changedOnly || String(a || "") !== String(b || ""));
+    html += '<h4 style="margin:10px 0 6px;font-size:12.5px;text-transform:uppercase;color:var(--text-faint);">Provenance &amp; Metadata</h4>';
+    html +=
+      '<div class="table-wrap"><table><thead><tr><th>Field</th><th>' + esc(expA.id) + "</th><th>" + esc(expB.id) + "</th></tr></thead><tbody>" +
+      shownProv.map(([label, a, b]) => {
+        const changed = String(a || "") !== String(b || "");
+        return '<tr class="' + (changed ? "diff-changed" : "") + '"><td class="small muted">' + esc(label) + "</td><td class=\"mono small\">" + esc(fmtVal(a)) + "</td><td class=\"mono small\">" + esc(fmtVal(b)) + "</td></tr>";
+      }).join("") +
+      "</tbody></table></div>";
+
+    return html;
+  }
+
+  function renderRegistrySectionHtml() {
+    const filtered = filterExperiments(state.experiments, {
+      search: state.filters.search,
+      status: "all",
+      tier: "all",
+      thread: "",
+      showInvalidated: state.filters.showInvalidated
+    });
+
+    const metricCounts = new Map();
+    for (const e of filtered) {
+      for (const k of Object.keys(flattenObj(e.metrics || {}))) {
+        metricCounts.set(k, (metricCounts.get(k) || 0) + 1);
+      }
+    }
+    const topMetrics = Array.from(metricCounts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 4)
+      .map(([k]) => k);
+
+    const cols = [
+      { key: "id", label: "ID" },
+      { key: "status", label: "Status" },
+      { key: "tier", label: "Tier" },
+      { key: "thread", label: "Thread" },
+      { key: "title", label: "Title" },
+      ...topMetrics.map(m => ({ key: "m:" + m, label: m })),
+      { key: "updated_at", label: "Updated" }
+    ];
+
+    const sortKey = state.registrySort.col;
+    const dir = state.registrySort.asc ? 1 : -1;
+    const rows = filtered.slice().sort((a, b) => {
+      if (sortKey === "id") return (expSortNum(a.id) - expSortNum(b.id)) * dir;
+      let va, vb;
+      if (sortKey.startsWith("m:")) {
+        const mk = sortKey.slice(2);
+        va = flattenObj(a.metrics || {})[mk];
+        vb = flattenObj(b.metrics || {})[mk];
+      } else {
+        va = a[sortKey];
+        vb = b[sortKey];
+      }
+      if (va === undefined || va === null) return 1;
+      if (vb === undefined || vb === null) return -1;
+      if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
+      return String(va).localeCompare(String(vb)) * dir;
+    });
+
+    let html = '<div class="table-wrap"><table><thead><tr>';
+    for (const c of cols) {
+      const arrow = sortKey === c.key ? (state.registrySort.asc ? " ▲" : " ▼") : "";
+      html += '<th class="sortable" data-reg-sort="' + esc(c.key) + '">' + esc(c.label) + arrow + "</th>";
+    }
+    html += "</tr></thead><tbody>";
+
+    if (!rows.length) {
+      html += '<tr><td colspan="' + cols.length + '" class="empty-state">No experiments.</td></tr>';
+    } else {
+      for (const e of rows) {
+        const fm = flattenObj(e.metrics || {});
+        const invCls = e.status === "invalidated" ? " is-invalidated" : "";
+        html += '<tr class="clickable' + invCls + '" data-exp-id="' + esc(e.id) + '">';
+        html += '<td class="mono exp-id">' + esc(e.id) + "</td>";
+        html += "<td>" + statusBadge(e.status) + "</td>";
+        html += "<td>" + (tierBadge(e.tier) || '<span class="faint">—</span>') + "</td>";
+        html += "<td>" + esc(e.thread || "—") + "</td>";
+        html += '<td class="exp-title">' + esc(e.title) + "</td>";
+        for (const m of topMetrics) {
+          html += '<td class="num">' + esc(fmtVal(fm[m])) + "</td>";
+        }
+        html += '<td class="mono small faint">' + esc(fmtDateShort(e.updated_at || e.created_at)) + "</td>";
+        html += "</tr>";
+      }
+    }
+    html += "</tbody></table></div>";
+    return html;
+  }
+
+  function renderPivotView(root) {
+    const p = state.pivot;
+    const threads = (state.overview && state.overview.threads) || [];
+    const keys = observedKeys();
+    const allFieldNames = Array.from(new Set(["thread", "status", "tier", "verdict", "branch", ...keys.params])).sort();
+
+    let html = "";
+    html += '<datalist id="dl-fields">' + allFieldNames.map(k => '<option value="' + esc(k) + '"></option>').join("") + "</datalist>";
+    html += '<datalist id="dl-metrics">' + keys.metrics.map(k => '<option value="' + esc(k) + '"></option>').join("") + "</datalist>";
+
+    // Card 1: Excel-style Pivot Builder
+    html +=
+      '<div class="card">' +
+        '<div class="card-header">' +
+          '<h3 class="card-title">Interactive Pivot &amp; Comparison Builder <span class="badge badge-prim">/api/table</span></h3>' +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            '<label class="check-label"><input type="checkbox" id="piv-inv"' + (p.include_invalidated ? " checked" : "") + "> Include invalidated</label>" +
+            '<button class="btn btn-sm" id="piv-reset">Reset</button>' +
+            '<button class="btn btn-sm btn-primary" id="piv-run">Run Query</button>' +
+          "</div>" +
+        "</div>" +
+        '<div class="card-body">' +
+          '<div class="form-grid">' +
+            '<div class="field"><label>Rows (group by)</label><input type="text" id="piv-rows" list="dl-fields" placeholder="e.g. method or method,lr" value="' + esc(p.rows) + '"></div>' +
+            '<div class="field"><label>Cols (pivot / select)</label><input type="text" id="piv-cols" list="dl-fields" placeholder="e.g. dataset" value="' + esc(p.cols) + '"></div>' +
+            '<div class="field"><label>Metric</label><input type="text" id="piv-metric" list="dl-metrics" placeholder="e.g. acc" value="' + esc(p.valMetric) + '"></div>' +
+            '<div class="field"><label>Aggregation</label>' +
+              '<select id="piv-agg">' +
+                ["mean_std", "mean", "std", "min", "max", "median", "last", "count"].map(a =>
+                  '<option value="' + a + '"' + (p.valAgg === a ? " selected" : "") + ">" + a + "</option>"
+                ).join("") +
+              "</select>" +
+            "</div>" +
+            '<div class="field"><label>Delta vs</label><input type="text" id="piv-delta" placeholder="e.g. method=baseline" value="' + esc(p.delta_vs) + '"></div>' +
+            '<div class="field"><label>Thread</label>' +
+              '<select id="piv-thread"><option value="">All threads</option>' +
+                threads.map(t => '<option value="' + esc(t) + '"' + (p.thread === t ? " selected" : "") + ">" + esc(t) + "</option>").join("") +
+              "</select>" +
+            "</div>" +
+            '<div class="field"><label>Status</label><input type="text" id="piv-status" placeholder="e.g. done,running" value="' + esc(p.status) + '"></div>' +
+            '<div class="field"><label>Tier</label>' +
+              '<select id="piv-tier">' +
+                ["", "claim", "ablation", "probe"].map(t =>
+                  '<option value="' + t + '"' + (p.tier === t ? " selected" : "") + ">" + (t || "All tiers") + "</option>"
+                ).join("") +
+              "</select>" +
+            "</div>" +
+            '<div class="field"><label>Where (k=v, k&gt;n)</label><input type="text" id="piv-where" placeholder="e.g. lr<=0.001" value="' + esc(p.where) + '"></div>' +
+            '<div class="field"><label>Sort</label><input type="text" id="piv-sort" placeholder="e.g. -acc" value="' + esc(p.sort) + '"></div>' +
+            '<div class="field"><label>Limit</label><input type="number" id="piv-limit" min="1" placeholder="all" value="' + esc(p.limit) + '"></div>' +
+          "</div>" +
+          (p.error ? '<div class="banner banner-danger">' + esc(p.error) + "</div>" : "") +
+          renderPivotTableHtml(p.result) +
+        "</div>" +
+      "</div>";
+
+    // Card 2: 2-Run Side-by-Side Diff
+    html +=
+      '<div class="card" id="diff-card">' +
+        '<div class="card-header"><h3 class="card-title">2-Run Side-by-Side Diff</h3></div>' +
+        '<div class="card-body">' + renderDiffSectionHtml() + "</div>" +
+      "</div>";
+
+    // Card 3: Sortable Registry
+    html +=
+      '<div class="card">' +
+        '<div class="card-header">' +
+          '<h3 class="card-title">Experiment Registry</h3>' +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            '<input type="search" id="reg-search" placeholder="Filter registry..." value="' + esc(state.filters.search) + '" style="width:200px;">' +
+            '<label class="check-label"><input type="checkbox" id="reg-inv"' + (state.filters.showInvalidated ? " checked" : "") + "> Show invalidated</label>" +
+          "</div>" +
+        "</div>" +
+        '<div class="card-body">' + renderRegistrySectionHtml() + "</div>" +
+      "</div>";
+
+    root.innerHTML = html;
+
+    function syncPivotInputs() {
+      p.rows = document.getElementById("piv-rows").value.trim();
+      p.cols = document.getElementById("piv-cols").value.trim();
+      p.valMetric = document.getElementById("piv-metric").value.trim();
+      p.valAgg = document.getElementById("piv-agg").value;
+      p.valRaw = "";
+      p.delta_vs = document.getElementById("piv-delta").value.trim();
+      p.thread = document.getElementById("piv-thread").value;
+      p.status = document.getElementById("piv-status").value.trim();
+      p.tier = document.getElementById("piv-tier").value;
+      p.where = document.getElementById("piv-where").value.trim();
+      p.sort = document.getElementById("piv-sort").value.trim();
+      p.limit = document.getElementById("piv-limit").value.trim();
+      p.include_invalidated = document.getElementById("piv-inv").checked;
+    }
+
+    async function execPivot() {
+      syncPivotInputs();
+      await runPivotQuery();
+      render();
+    }
+
+    document.getElementById("piv-run").onclick = execPivot;
+    document.getElementById("piv-reset").onclick = async () => {
+      Object.assign(p, {
+        thread: "", status: "", tier: "", where: "", include_invalidated: false,
+        rows: "", cols: "", valMetric: "", valAgg: "mean_std", valRaw: "",
+        delta_vs: "", sort: "", limit: "", showExport: "", clientSortCol: null
+      });
+      await runPivotQuery();
+      render();
+    };
+    ["piv-rows", "piv-cols", "piv-metric", "piv-delta", "piv-status", "piv-where", "piv-sort", "piv-limit"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.onkeydown = (e) => { if (e.key === "Enter") execPivot(); };
+    });
+
+    if (p.result) {
+      const btnMd = document.getElementById("btn-copy-md");
+      if (btnMd) btnMd.onclick = () => copyText(p.result.markdown || "", "Markdown");
+      const btnTex = document.getElementById("btn-copy-latex");
+      if (btnTex) btnTex.onclick = () => copyText(p.result.latex || "", "LaTeX");
+      const btnCsv = document.getElementById("btn-copy-csv");
+      if (btnCsv) btnCsv.onclick = () => copyText(p.result.csv || "", "CSV");
+      const btnTMd = document.getElementById("btn-toggle-md");
+      if (btnTMd) btnTMd.onclick = () => { p.showExport = p.showExport === "md" ? "" : "md"; render(); };
+      const btnTTex = document.getElementById("btn-toggle-latex");
+      if (btnTTex) btnTTex.onclick = () => { p.showExport = p.showExport === "latex" ? "" : "latex"; render(); };
+      root.querySelectorAll("[data-piv-sort]").forEach(th => {
+        th.onclick = () => {
+          const idx = parseInt(th.dataset.pivSort, 10);
+          if (p.clientSortCol === idx) p.clientSortAsc = !p.clientSortAsc;
+          else { p.clientSortCol = idx; p.clientSortAsc = true; }
+          render();
+        };
+      });
+    }
+
+    const diffA = document.getElementById("diff-a");
+    if (diffA) {
+      diffA.onchange = (e) => { state.diff.a = e.target.value; render(); };
+      document.getElementById("diff-b").onchange = (e) => { state.diff.b = e.target.value; render(); };
+      document.getElementById("diff-swap").onclick = () => {
+        const tmp = state.diff.a; state.diff.a = state.diff.b; state.diff.b = tmp; render();
+      };
+      document.getElementById("diff-changed").onchange = (e) => {
+        state.diff.changedOnly = e.target.checked; render();
+      };
+    }
+
+    const regSearch = document.getElementById("reg-search");
+    regSearch.oninput = () => {
+      state.filters.search = regSearch.value;
+      render();
+      const el = document.getElementById("reg-search");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    };
+    document.getElementById("reg-inv").onchange = (e) => {
+      state.filters.showInvalidated = e.target.checked; render();
+    };
+    root.querySelectorAll("[data-reg-sort]").forEach(th => {
+      th.onclick = () => {
+        const k = th.dataset.regSort;
+        if (state.registrySort.col === k) state.registrySort.asc = !state.registrySort.asc;
+        else { state.registrySort.col = k; state.registrySort.asc = true; }
+        render();
+      };
+    });
+    bindExpRowClicks(root);
+    bindExpLinks(root);
+  }
+
+  /* ---------------- View 4: Lineage Tree ---------------- */
+
+  function renderTreeView(root) {
+    const threads = (state.overview && state.overview.threads) || [];
+    const exps = filterExperiments(state.experiments, {
+      search: state.filters.search,
+      status: "all",
+      tier: "all",
+      thread: state.filters.thread,
+      showInvalidated: state.filters.showInvalidated
+    });
+
+    const byId = new Map(exps.map(e => [e.id, e]));
+    const children = new Map();
+    const roots = [];
+
+    for (const e of exps) {
+      const pid = (e.parent || "").trim();
+      if (pid && byId.has(pid) && pid !== e.id) {
+        if (!children.has(pid)) children.set(pid, []);
+        children.get(pid).push(e);
+      } else {
+        roots.push(e);
+      }
+    }
+
+    const visited = new Set();
+    function renderNode(exp) {
+      if (visited.has(exp.id)) return "";
+      visited.add(exp.id);
+      const kids = (children.get(exp.id) || []).slice().sort((a, b) => expSortNum(a.id) - expSortNum(b.id));
+      const invCls = exp.status === "invalidated" ? " is-invalidated" : "";
+      const fm = Object.entries(flattenObj(exp.metrics || {})).slice(0, 3);
+      return (
+        '<li class="tree-item">' +
+          '<div class="tree-node' + invCls + '" data-exp-id="' + esc(exp.id) + '">' +
+            '<div class="exp-row-head">' +
+              '<span class="exp-id">' + esc(exp.id) + "</span>" +
+              statusBadge(exp.status) +
+              tierBadge(exp.tier) +
+              verdictBadge(exp.verdict) +
+              (exp.thread ? '<span class="badge badge-tag">' + esc(exp.thread) + "</span>" : "") +
+              '<span class="exp-title">' + esc(exp.title) + "</span>" +
+              (exp.parent && !byId.has(exp.parent) ? '<span class="small faint mono">(from ' + esc(exp.parent) + ")</span>" : "") +
+            "</div>" +
+            '<div class="exp-metrics-inline">' +
+              fm.map(([k, v]) => '<span class="metric-chip"><span>' + esc(k) + ":</span> " + esc(fmtVal(v)) + "</span>").join("") +
+            "</div>" +
+          "</div>" +
+          (kids.length ? '<ul class="tree-children">' + kids.map(renderNode).join("") + "</ul>" : "") +
+        "</li>"
+      );
+    }
+
+    roots.sort((a, b) => expSortNum(a.id) - expSortNum(b.id));
+    // Include any cycle remnants safely
+    const renderedRoots = roots.map(renderNode).join("");
+    const leftovers = exps.filter(e => !visited.has(e.id)).map(renderNode).join("");
+
+    let html =
+      '<div class="card"><div class="card-body"><div class="toolbar" style="margin-bottom:0;">' +
+        '<input type="search" id="tr-search" placeholder="Search lineage..." value="' + esc(state.filters.search) + '" style="min-width:220px;flex:1;">' +
+        '<select id="tr-thread"><option value="">All threads</option>' +
+          threads.map(t => '<option value="' + esc(t) + '"' + (state.filters.thread === t ? " selected" : "") + ">" + esc(t) + "</option>").join("") +
+        "</select>" +
+        '<label class="check-label"><input type="checkbox" id="tr-inv"' + (state.filters.showInvalidated ? " checked" : "") + "> Show invalidated</label>" +
+      "</div></div></div>" +
+      '<div class="card"><div class="card-header"><h3 class="card-title">Experiment Lineage (' + exps.length + " nodes, " + roots.length + ' roots)</h3></div>' +
+      '<div class="card-body">' +
+        (exps.length ? '<ul class="tree-list">' + renderedRoots + leftovers + "</ul>" : '<div class="empty-state">No experiments to display.</div>') +
+      "</div></div>";
+
+    root.innerHTML = html;
+    const sEl = document.getElementById("tr-search");
+    sEl.oninput = () => {
+      state.filters.search = sEl.value;
+      render();
+      const el = document.getElementById("tr-search");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    };
+    document.getElementById("tr-thread").onchange = (e) => { state.filters.thread = e.target.value; render(); };
+    document.getElementById("tr-inv").onchange = (e) => { state.filters.showInvalidated = e.target.checked; render(); };
+    bindExpRowClicks(root);
+  }
+
+  /* ---------------- View 5: Context & Worktrees ---------------- */
+
+  function renderContextView(root) {
+    const ov = state.overview || {};
+    const env = ov.env || {};
+    const caps = env.capabilities && typeof env.capabilities === "object" ? env.capabilities : {};
+    const worktrees = Array.isArray(ov.worktrees) ? ov.worktrees : [];
+
+    // Cross-reference worktrees with experiments
+    const wtRows = worktrees.map(wt => {
+      const linked = state.experiments.filter(e =>
+        (e.worktree && wt.path && e.worktree === wt.path) ||
+        (e.branch && wt.branch && e.branch === wt.branch)
+      );
+      const activeRuns = linked.filter(e => e.status === "running" || e.status === "planned");
+      const isActive = Boolean(wt.is_main || activeRuns.length > 0);
+      return { wt, linked, activeRuns, isActive };
+    });
+    const activeWts = wtRows.filter(r => r.isActive);
+    const quietWts = wtRows.filter(r => !r.isActive);
+    const prunableCount = wtRows.filter(r => Boolean(r.wt && r.wt.prunable)).length;
+    const shownQuiet = state.context.showAllWorktrees ? quietWts : quietWts.slice(0, 8);
+
+    const decisionLines = String(ov.decisions_md || "").split("\n");
+    const supersededCount = decisionLines.filter(l => l.includes("[SUPERSEDED]")).length;
+
+    let envHtml = "";
+    const capEntries = Object.entries(caps);
+    if (!capEntries.length) {
+      envHtml = '<p class="small faint">No capabilities configured in <code class="mono">' + esc(ov.env_path || "env.json") + "</code>.</p>";
+    } else {
+      envHtml =
+        '<div class="table-wrap"><table><thead><tr>' +
+        "<th>Capability</th><th>Status</th><th>Skill</th><th>Doc</th><th>Cost Gate</th><th>Notes</th>" +
+        "</tr></thead><tbody>" +
+        capEntries.map(([name, info]) => {
+          const obj = info && typeof info === "object" ? info : { notes: String(info) };
+          const st = String(obj.status || "");
+          const stBadge = st
+            ? '<span class="badge ' + (st.toUpperCase() === "LOCKED" ? "badge-status-done" : "badge-tag") + '">' + esc(st) + "</span>"
+            : '<span class="faint">—</span>';
+          return (
+            "<tr>" +
+            '<td class="mono"><strong>' + esc(name) + "</strong></td>" +
+            "<td>" + stBadge + "</td>" +
+            '<td class="mono small">' + esc(obj.skill || "—") + "</td>" +
+            '<td class="mono small">' + esc(obj.doc || "—") + "</td>" +
+            '<td class="small">' + esc(obj.cost_gate || "—") + "</td>" +
+            '<td class="small muted">' + esc(obj.notes || "—") + "</td>" +
+            "</tr>"
+          );
+        }).join("") +
+        "</tbody></table></div>";
+    }
+
+    function renderWtTable(list) {
+      if (!list.length) return '<p class="small faint">None.</p>';
+      return (
+        '<div class="table-wrap"><table><thead><tr>' +
+        "<th>Role</th><th>Branch</th><th>HEAD</th><th>Path</th><th>Linked Runs</th>" +
+        "</tr></thead><tbody>" +
+        list.map(({ wt, linked, activeRuns }) => {
+          const role = wt.is_main
+            ? '<span class="badge badge-status-done">main</span>'
+            : (activeRuns.length ? '<span class="badge badge-status-running">active</span>' : '<span class="badge badge-tag">quiet</span>');
+          const prunableBadge = wt.prunable
+            ? ' <span class="badge badge-status-failed" title="' + esc(typeof wt.prunable === "string" ? wt.prunable : "prunable worktree") + '">[prunable]</span>'
+            : "";
+          const runsHtml = linked.length
+            ? linked.slice(0, 6).map(e =>
+                '<a href="#exp/' + encodeURIComponent(e.id) + '" class="mono small" data-exp-link="' + esc(e.id) + '">' +
+                esc(e.id) + "</a> (" + esc(e.status) + ")"
+              ).join(", ") + (linked.length > 6 ? " +" + (linked.length - 6) + " more" : "")
+            : '<span class="faint">—</span>';
+          return (
+            "<tr>" +
+            "<td>" + role + prunableBadge + "</td>" +
+            '<td class="mono small">' + esc(wt.branch || (wt.bare ? "(bare)" : "(detached)")) + "</td>" +
+            '<td class="mono small faint">' + esc(String(wt.head || "").slice(0, 8) || "—") + "</td>" +
+            '<td class="mono small">' + esc(wt.path || "—") + "</td>" +
+            '<td class="small">' + runsHtml + "</td>" +
+            "</tr>"
+          );
+        }).join("") +
+        "</tbody></table></div>"
+      );
+    }
+
+    root.innerHTML =
+      '<div class="two-col">' +
+        '<div class="card">' +
+          '<div class="card-header"><h3 class="card-title">Charter <span class="badge badge-prim">charter.md</span></h3></div>' +
+          '<div class="card-body">' + renderMarkdownSafe(ov.charter_md || "") + "</div>" +
+        "</div>" +
+        '<div class="card">' +
+          '<div class="card-header">' +
+            '<h3 class="card-title">Decisions Log <span class="badge badge-prim">decisions.md</span></h3>' +
+            (supersededCount
+              ? '<label class="check-label"><input type="checkbox" id="ctx-sup"' + (state.context.showSuperseded ? " checked" : "") + "> Show " + supersededCount + " superseded</label>"
+              : "") +
+          "</div>" +
+          '<div class="card-body">' + renderMarkdownSafe(ov.decisions_md || "", { hideSuperseded: !state.context.showSuperseded }) + "</div>" +
+        "</div>" +
+      "</div>" +
+      '<div class="card">' +
+        '<div class="card-header">' +
+          '<h3 class="card-title">Host Environment Capabilities <span class="badge badge-prim">env.json</span></h3>' +
+          '<span class="mono small faint">' + esc(ov.env_path || "") + (env.environment ? " · env=" + esc(env.environment) : "") + "</span>" +
+        "</div>" +
+        '<div class="card-body">' + envHtml + "</div>" +
+      "</div>" +
+      '<div class="card">' +
+        '<div class="card-header">' +
+          '<h3 class="card-title">Git Worktrees (' + activeWts.length + " active · " + quietWts.length + " quiet" + (prunableCount ? " · " + prunableCount + " prunable" : "") + ")</h3>" +
+          (quietWts.length > 8
+            ? '<button class="btn btn-sm" id="ctx-toggle-wt">' + (state.context.showAllWorktrees ? "Collapse quiet worktrees" : "Show all " + quietWts.length + " quiet") + "</button>"
+            : "") +
+        "</div>" +
+        '<div class="card-body">' +
+          '<h4 style="margin:0 0 8px;font-size:12px;text-transform:uppercase;color:var(--text-faint);">Active &amp; Main Worktrees</h4>' +
+          renderWtTable(activeWts) +
+          (quietWts.length
+            ? '<h4 style="margin:14px 0 8px;font-size:12px;text-transform:uppercase;color:var(--text-faint);">Quiet / Historical Worktrees (' + quietWts.length + ")</h4>" + renderWtTable(shownQuiet)
+            : "") +
+        "</div>" +
+      "</div>";
+
+    const supEl = document.getElementById("ctx-sup");
+    if (supEl) supEl.onchange = (e) => { state.context.showSuperseded = e.target.checked; render(); };
+    const wtBtn = document.getElementById("ctx-toggle-wt");
+    if (wtBtn) wtBtn.onclick = () => { state.context.showAllWorktrees = !state.context.showAllWorktrees; render(); };
+    bindExpLinks(root);
+  }
+
+  /* ---------------- Experiment Detail View & 5 Primitives ---------------- */
+
+  function renderPatchHtml(patchText) {
+    const lines = String(patchText || "").replace(/\r\n/g, "\n").split("\n");
+    return (
+      '<div class="patch-view">' +
+      lines.map(line => {
+        let cls = "patch-line";
+        if (line.startsWith("+") && !line.startsWith("+++")) cls += " patch-add";
+        else if (line.startsWith("-") && !line.startsWith("---")) cls += " patch-del";
+        else if (line.startsWith("@@")) cls += " patch-hunk";
+        return '<div class="' + cls + '">' + esc(line || " ") + "</div>";
+      }).join("") +
+      "</div>"
+    );
+  }
+
+  /* Primitive 2: Interactive SVG Curves Chart */
+  function computeEma(vals, alpha) {
+    if (!alpha || alpha <= 0) return vals.slice();
+    const out = [];
+    let prev = null;
+    for (const v of vals) {
+      if (v === null || v === undefined || !Number.isFinite(v)) {
+        out.push(null);
+      } else if (prev === null) {
+        prev = v;
+        out.push(v);
+      } else {
+        prev = alpha * prev + (1 - alpha) * v;
+        out.push(prev);
+      }
+    }
+    return out;
+  }
+
+  function renderCurvesPrimitive(exp, curvesRows) {
+    if (!curvesRows.length) return "";
+    // Discover numeric keys
+    const keyCounts = new Map();
+    for (const r of curvesRows) {
+      if (!r || typeof r !== "object") continue;
+      for (const [k, v] of Object.entries(r)) {
+        if (typeof v === "number" && Number.isFinite(v)) {
+          keyCounts.set(k, (keyCounts.get(k) || 0) + 1);
+        }
+      }
+    }
+    const numKeys = Array.from(keyCounts.keys());
+    const xCandidates = ["step", "epoch", "iter", "iteration", "global_step", "tokens", "flops", "ef", "gpu_hours", "time", "elapsed_s"];
+    if (!state.detailUi.curveX) {
+      const foundX = xCandidates.find(k => numKeys.includes(k));
+      state.detailUi.curveX = foundX || numKeys[0] || "__index__";
+    }
+    const yCandidates = numKeys.filter(k => k !== state.detailUi.curveX);
+    if (!state.detailUi.curveYs.length && yCandidates.length) {
+      state.detailUi.curveYs = yCandidates.slice(0, Math.min(2, yCandidates.length));
+    }
+
+    // Other runs with curves (same thread first)
+    const otherRuns = state.experiments
+      .filter(e => e.id !== exp.id && e.has_curves)
+      .sort((a, b) => {
+        const sa = a.thread === exp.thread ? 0 : 1;
+        const sb = b.thread === exp.thread ? 0 : 1;
+        if (sa !== sb) return sa - sb;
+        return expSortNum(b.id) - expSortNum(a.id);
+      });
+
+    return (
+      '<div class="card" id="prim-curves">' +
+        '<div class="card-header">' +
+          '<h3 class="card-title">Training &amp; Eval Curves <span class="badge badge-prim">curves.jsonl (' + curvesRows.length + " pts)</span></h3>" +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+            '<label class="small faint">X:</label>' +
+            '<select id="curve-x-sel">' +
+              '<option value="__index__"' + (state.detailUi.curveX === "__index__" ? " selected" : "") + ">index</option>" +
+              numKeys.map(k => '<option value="' + esc(k) + '"' + (state.detailUi.curveX === k ? " selected" : "") + ">" + esc(k) + "</option>").join("") +
+            "</select>" +
+            '<label class="check-label"><input type="checkbox" id="curve-logx"' + (state.detailUi.curveLogX ? " checked" : "") + "> Log X</label>" +
+            '<label class="small faint">EMA: <span id="curve-ema-val" class="mono">' + state.detailUi.curveEma.toFixed(2) + "</span></label>" +
+            '<input type="range" id="curve-ema" min="0" max="0.95" step="0.05" value="' + state.detailUi.curveEma + '" style="width:100px;">' +
+            '<button class="btn btn-sm" id="btn-dl-svg">Download SVG</button>' +
+          "</div>" +
+        "</div>" +
+        '<div class="card-body">' +
+          '<div class="toolbar">' +
+            '<span class="small faint">Series:</span>' +
+            '<div class="pill-group">' +
+              yCandidates.map(k =>
+                '<button class="pill' + (state.detailUi.curveYs.includes(k) ? " active" : "") + '" data-curve-y="' + esc(k) + '">' + esc(k) + "</button>"
+              ).join("") +
+            "</div>" +
+          "</div>" +
+          (otherRuns.length
+            ? '<div class="toolbar">' +
+                '<span class="small faint">Overlay runs:</span>' +
+                '<div class="pill-group">' +
+                  otherRuns.slice(0, 12).map(r =>
+                    '<button class="pill' + (state.detailUi.overlayIds.includes(r.id) ? " active" : "") + '" data-overlay-id="' + esc(r.id) + '" title="' + esc(r.title) + '">' +
+                    esc(r.id) + (r.thread === exp.thread ? " *" : "") + "</button>"
+                  ).join("") +
+                "</div>" +
+              "</div>"
+            : "") +
+          '<div class="chart-wrap" id="curve-chart-wrap">' +
+            '<svg id="curve-svg" class="chart-svg" viewBox="0 0 920 320" xmlns="http://www.w3.org/2000/svg"></svg>' +
+            '<div class="chart-tooltip" id="curve-tooltip"></div>' +
+          "</div>" +
+          '<div class="chart-legend" id="curve-legend"></div>' +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function drawCurvesSvg(exp, baseRows) {
+    const svg = document.getElementById("curve-svg");
+    const legendEl = document.getElementById("curve-legend");
+    const tooltip = document.getElementById("curve-tooltip");
+    if (!svg) return;
+
+    const xKey = state.detailUi.curveX;
+    const yKeys = state.detailUi.curveYs;
+    const emaAlpha = state.detailUi.curveEma;
+    const useLogX = Boolean(state.detailUi.curveLogX);
+
+    const runsData = [{ id: exp.id, rows: baseRows, dashed: false }];
+    for (const oid of state.detailUi.overlayIds) {
+      const orows = state.curvesCache.get(oid);
+      if (Array.isArray(orows) && orows.length) {
+        runsData.push({ id: oid, rows: orows, dashed: true });
+      }
+    }
+
+    const series = [];
+    let colorIdx = 0;
+    for (const run of runsData) {
+      for (const yk of yKeys) {
+        const pts = [];
+        run.rows.forEach((r, i) => {
+          if (!r || typeof r !== "object") return;
+          const xv = xKey === "__index__" ? i : r[xKey];
+          const yv = r[yk];
+          if (typeof xv === "number" && Number.isFinite(xv) && typeof yv === "number" && Number.isFinite(yv)) {
+            if (useLogX && xv <= 0) return;
+            pts.push({ x: xv, tx: useLogX ? Math.log10(xv) : xv, y: yv });
+          }
+        });
+        if (!pts.length) continue;
+        pts.sort((a, b) => a.tx - b.tx);
+        const smoothed = computeEma(pts.map(p => p.y), emaAlpha);
+        pts.forEach((p, idx) => { p.sy = smoothed[idx]; });
+        series.push({
+          label: (runsData.length > 1 ? run.id + " · " : "") + yk,
+          color: PALETTE[colorIdx % PALETTE.length],
+          dashed: run.dashed,
+          pts
+        });
+        colorIdx++;
+      }
+    }
+
+    const W = 920, H = 320;
+    const pad = { l: 64, r: 22, t: 18, b: 38 };
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+
+    if (!series.length) {
+      const msg = useLogX
+        ? "No positive X values available for Log X scale (or select a Y series)."
+        : "Select at least one numeric Y metric to plot.";
+      svg.innerHTML = '<text x="460" y="160" text-anchor="middle" fill="#64748b" font-size="13" font-family="sans-serif">' + esc(msg) + "</text>";
+      if (legendEl) legendEl.innerHTML = "";
+      return;
+    }
+
+    let minTX = Infinity, maxTX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const s of series) {
+      for (const p of s.pts) {
+        if (p.tx < minTX) minTX = p.tx;
+        if (p.tx > maxTX) maxTX = p.tx;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+        if (p.sy < minY) minY = p.sy;
+        if (p.sy > maxY) maxY = p.sy;
+      }
+    }
+    if (minTX === maxTX) { minTX -= 1; maxTX += 1; }
+    if (minY === maxY) { minY -= 1; maxY += 1; }
+    const yMargin = (maxY - minY) * 0.06;
+    minY -= yMargin;
+    maxY += yMargin;
+
+    const sx = (tx) => pad.l + ((tx - minTX) / (maxTX - minTX)) * pw;
+    const sy = (y) => pad.t + ph - ((y - minY) / (maxY - minY)) * ph;
+
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const gridColor = isDark ? "#263449" : "#e2e8f0";
+    const textColor = isDark ? "#94a3b8" : "#475569";
+    const bgColor = isDark ? "#111827" : "#ffffff";
+
+    const parts = [];
+    parts.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + bgColor + '"/>');
+
+    // Horizontal grid & Y ticks
+    const yTicks = 5;
+    for (let i = 0; i <= yTicks; i++) {
+      const t = i / yTicks;
+      const yVal = minY + (maxY - minY) * t;
+      const py = sy(yVal);
+      parts.push('<line x1="' + pad.l + '" y1="' + py.toFixed(1) + '" x2="' + (W - pad.r) + '" y2="' + py.toFixed(1) + '" stroke="' + gridColor + '" stroke-width="1"/>');
+      parts.push('<text x="' + (pad.l - 8) + '" y="' + (py + 4).toFixed(1) + '" text-anchor="end" fill="' + textColor + '" font-size="11" font-family="monospace">' + esc(fmtVal(yVal)) + "</text>");
+    }
+
+    // Vertical grid & X ticks
+    const xTicks = 6;
+    for (let i = 0; i <= xTicks; i++) {
+      const t = i / xTicks;
+      const txVal = minTX + (maxTX - minTX) * t;
+      const dispX = useLogX ? Math.pow(10, txVal) : txVal;
+      const px = sx(txVal);
+      const tickLabel = useLogX && (dispX >= 10000 || dispX < 0.01) ? dispX.toExponential(1) : fmtVal(dispX);
+      parts.push('<line x1="' + px.toFixed(1) + '" y1="' + pad.t + '" x2="' + px.toFixed(1) + '" y2="' + (H - pad.b) + '" stroke="' + gridColor + '" stroke-width="1"/>');
+      parts.push('<text x="' + px.toFixed(1) + '" y="' + (H - pad.b + 16) + '" text-anchor="middle" fill="' + textColor + '" font-size="11" font-family="monospace">' + esc(tickLabel) + "</text>");
+    }
+
+    // X label
+    const xAxisTitle = (xKey === "__index__" ? "index" : xKey) + (useLogX ? " (log scale)" : "");
+    parts.push('<text x="' + (pad.l + pw / 2) + '" y="' + (H - 5) + '" text-anchor="middle" fill="' + textColor + '" font-size="11" font-family="sans-serif">' + esc(xAxisTitle) + "</text>");
+
+    // Series polylines
+    for (const s of series) {
+      if (emaAlpha > 0) {
+        const rawPath = s.pts.map((p, i) => (i ? "L" : "M") + sx(p.tx).toFixed(1) + "," + sy(p.y).toFixed(1)).join(" ");
+        parts.push('<path d="' + rawPath + '" fill="none" stroke="' + s.color + '" stroke-opacity="0.22" stroke-width="1.3"/>');
+      }
+      const mainPath = s.pts.map((p, i) => (i ? "L" : "M") + sx(p.tx).toFixed(1) + "," + sy(p.sy).toFixed(1)).join(" ");
+      const dash = s.dashed ? ' stroke-dasharray="6,4"' : "";
+      parts.push('<path d="' + mainPath + '" fill="none" stroke="' + s.color + '" stroke-width="2.1"' + dash + "/>");
+      if (s.pts.length <= 25) {
+        for (const p of s.pts) {
+          parts.push('<circle cx="' + sx(p.tx).toFixed(1) + '" cy="' + sy(p.sy).toFixed(1) + '" r="3" fill="' + s.color + '"/>');
+        }
+      }
+    }
+
+    // Crosshair group (updated on mousemove)
+    parts.push('<g id="curve-crosshair" style="display:none;"><line id="curve-vline" y1="' + pad.t + '" y2="' + (H - pad.b) + '" stroke="' + textColor + '" stroke-dasharray="3,3" stroke-width="1"/></g>');
+    parts.push('<rect id="curve-hit" x="' + pad.l + '" y="' + pad.t + '" width="' + pw + '" height="' + ph + '" fill="transparent" style="cursor:crosshair;"/>');
+
+    svg.innerHTML = parts.join("");
+
+    if (legendEl) {
+      legendEl.innerHTML = series.map(s =>
+        '<span class="legend-item">' +
+          '<span class="legend-swatch" style="background:' + s.color + ";" + (s.dashed ? "border-top:2px dashed " + s.color + ";background:transparent;" : "") + '"></span>' +
+          '<span class="mono">' + esc(s.label) + "</span>" +
+        "</span>"
+      ).join("");
+    }
+
+    // Hover crosshair interaction
+    const hit = document.getElementById("curve-hit");
+    const crosshair = document.getElementById("curve-crosshair");
+    const vline = document.getElementById("curve-vline");
+    const wrap = document.getElementById("curve-chart-wrap");
+
+    if (hit && crosshair && vline && tooltip) {
+      hit.onmousemove = (ev) => {
+        const rect = svg.getBoundingClientRect();
+        const svgX = ((ev.clientX - rect.left) / rect.width) * W;
+        const clampedX = Math.max(pad.l, Math.min(W - pad.r, svgX));
+        const txVal = minTX + ((clampedX - pad.l) / pw) * (maxTX - minTX);
+        const linearX = useLogX ? Math.pow(10, txVal) : txVal;
+
+        vline.setAttribute("x1", clampedX.toFixed(1));
+        vline.setAttribute("x2", clampedX.toFixed(1));
+        crosshair.style.display = "block";
+
+        // Remove previous highlight dots
+        crosshair.querySelectorAll("circle").forEach(c => c.remove());
+
+        const rowsHtml = ['<div class="mono" style="margin-bottom:4px;font-weight:700;">' + esc(xKey === "__index__" ? "index" : xKey) + " ≈ " + esc(fmtVal(linearX)) + "</div>"];
+        for (const s of series) {
+          // Nearest point in plotted X space
+          let best = s.pts[0];
+          let bestDist = Math.abs(best.tx - txVal);
+          for (const p of s.pts) {
+            const d = Math.abs(p.tx - txVal);
+            if (d < bestDist) { bestDist = d; best = p; }
+          }
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("cx", sx(best.tx).toFixed(1));
+          c.setAttribute("cy", sy(best.sy).toFixed(1));
+          c.setAttribute("r", "4");
+          c.setAttribute("fill", s.color);
+          c.setAttribute("stroke", bgColor);
+          c.setAttribute("stroke-width", "1.5");
+          crosshair.appendChild(c);
+
+          rowsHtml.push(
+            '<div style="display:flex;justify-content:space-between;gap:12px;">' +
+              '<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + s.color + ';margin-right:5px;"></span>' + esc(s.label) + "</span>" +
+              '<span class="num">' + esc(fmtVal(best.sy)) + (emaAlpha > 0 ? ' <span class="faint">(' + esc(fmtVal(best.y)) + ")</span>" : "") + "</span>" +
+            "</div>"
+          );
+        }
+
+        tooltip.innerHTML = rowsHtml.join("");
+        tooltip.style.display = "block";
+        const wRect = wrap.getBoundingClientRect();
+        let left = ev.clientX - wRect.left + 14;
+        if (left + 220 > wRect.width) left = Math.max(8, ev.clientX - wRect.left - 220);
+        const top = Math.max(8, ev.clientY - wRect.top - 10);
+        tooltip.style.left = left + "px";
+        tooltip.style.top = top + "px";
+      };
+
+      hit.onmouseleave = () => {
+        crosshair.style.display = "none";
+        tooltip.style.display = "none";
+      };
+    }
+  }
+
+  /* Primitive 3: Qualitative Samples Diff Inspector */
+  function classifySample(s) {
+    const tags = Array.isArray(s.tags) ? s.tags.map(t => String(t).toLowerCase()) : [];
+    if (tags.some(t => t.includes("win") || t.includes("better") || t.includes("improv") || t === "pass")) return "win";
+    if (tags.some(t => t.includes("regress") || t.includes("worse") || t.includes("fail") || t === "loss")) return "regression";
+    if (typeof s.delta === "number") return s.delta > 0 ? "win" : (s.delta < 0 ? "regression" : "neutral");
+    if (typeof s.score === "number" && typeof s.baseline_score === "number") {
+      return s.score > s.baseline_score ? "win" : (s.score < s.baseline_score ? "regression" : "neutral");
+    }
+    if (typeof s.passed === "boolean") return s.passed ? "win" : "regression";
+    return "neutral";
+  }
+
+  function renderSamplesPrimitive(samples) {
+    if (!samples.length) return "";
+    const ui = state.detailUi;
+    const allTags = new Set();
+    let winCount = 0, regCount = 0;
+
+    const annotated = samples.map((raw, idx) => {
+      const s = raw && typeof raw === "object" ? raw : { output: String(raw) };
+      const kind = classifySample(s);
+      if (kind === "win") winCount++;
+      if (kind === "regression") regCount++;
+      if (Array.isArray(s.tags)) s.tags.forEach(t => allTags.add(String(t)));
+      return { s, idx, kind };
+    });
+
+    const q = ui.sampleSearch.trim().toLowerCase();
+    let filtered = annotated.filter(({ s, kind }) => {
+      if (ui.sampleFilter === "wins" && kind !== "win") return false;
+      if (ui.sampleFilter === "regressions" && kind !== "regression") return false;
+      if (ui.sampleTag && !(Array.isArray(s.tags) && s.tags.map(String).includes(ui.sampleTag))) return false;
+      if (q && !JSON.stringify(s).toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (ui.sampleSort === "score_desc") {
+      filtered.sort((a, b) => (Number(b.s.score ?? -Infinity) - Number(a.s.score ?? -Infinity)));
+    } else if (ui.sampleSort === "score_asc") {
+      filtered.sort((a, b) => (Number(a.s.score ?? Infinity) - Number(b.s.score ?? Infinity)));
+    }
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / ui.samplePageSize));
+    if (ui.samplePage > totalPages) ui.samplePage = totalPages;
+    const start = (ui.samplePage - 1) * ui.samplePageSize;
+    const pageItems = filtered.slice(start, start + ui.samplePageSize);
+
+    const tagPills = Array.from(allTags).sort().slice(0, 14).map(t =>
+      '<button class="pill' + (ui.sampleTag === t ? " active" : "") + '" data-sample-tag="' + esc(t) + '">' + esc(t) + "</button>"
+    ).join("");
+
+    return (
+      '<div class="card" id="prim-samples">' +
+        '<div class="card-header">' +
+          '<h3 class="card-title">Qualitative Samples Diff Inspector <span class="badge badge-prim">samples.jsonl (' + samples.length + ")</span></h3>" +
+          '<span class="small faint">Showing ' + filtered.length + " matching · page " + ui.samplePage + "/" + totalPages + "</span>" +
+        "</div>" +
+        '<div class="card-body">' +
+          '<div class="toolbar">' +
+            '<input type="search" id="samp-search" placeholder="Search input, baseline, output, ref..." value="' + esc(ui.sampleSearch) + '" style="min-width:240px;flex:1;">' +
+            '<div class="pill-group">' +
+              '<button class="pill' + (ui.sampleFilter === "all" ? " active" : "") + '" data-samp-filter="all">All (' + samples.length + ")</button>" +
+              '<button class="pill' + (ui.sampleFilter === "wins" ? " active" : "") + '" data-samp-filter="wins">Wins (' + winCount + ")</button>" +
+              '<button class="pill' + (ui.sampleFilter === "regressions" ? " active" : "") + '" data-samp-filter="regressions">Regressions (' + regCount + ")</button>" +
+            "</div>" +
+            '<select id="samp-sort">' +
+              '<option value="order"' + (ui.sampleSort === "order" ? " selected" : "") + ">Original order</option>" +
+              '<option value="score_desc"' + (ui.sampleSort === "score_desc" ? " selected" : "") + ">Score high → low</option>" +
+              '<option value="score_asc"' + (ui.sampleSort === "score_asc" ? " selected" : "") + ">Score low → high</option>" +
+            "</select>" +
+          "</div>" +
+          (tagPills ? '<div class="toolbar"><span class="small faint">Tags:</span><div class="pill-group"><button class="pill' + (!ui.sampleTag ? " active" : "") + '" data-sample-tag="">any</button>' + tagPills + "</div></div>" : "") +
+          (pageItems.length
+            ? pageItems.map(({ s, idx, kind }) => {
+                const tagsHtml = Array.isArray(s.tags)
+                  ? s.tags.map(t => '<span class="badge badge-tag">' + esc(t) + "</span>").join(" ")
+                  : "";
+                const kindBadge = kind === "win"
+                  ? '<span class="badge badge-status-done">win</span>'
+                  : (kind === "regression" ? '<span class="badge badge-status-failed">regression</span>' : "");
+                const hasBase = s.baseline !== undefined && s.baseline !== null && s.baseline !== "";
+                return (
+                  '<div class="sample-card">' +
+                    '<div class="sample-head">' +
+                      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                        '<strong class="mono">#' + esc(s.id !== undefined ? s.id : idx + 1) + "</strong>" +
+                        kindBadge +
+                        (s.score !== undefined ? '<span class="metric-chip"><span>score:</span> ' + esc(fmtVal(s.score)) + "</span>" : "") +
+                        (s.baseline_score !== undefined ? '<span class="metric-chip"><span>base:</span> ' + esc(fmtVal(s.baseline_score)) + "</span>" : "") +
+                        tagsHtml +
+                      "</div>" +
+                    "</div>" +
+                    '<div class="sample-body">' +
+                      (s.input !== undefined ? '<div class="sample-block-label">Input</div><pre class="sample-pre">' + esc(typeof s.input === "string" ? s.input : JSON.stringify(s.input, null, 2)) + "</pre>" : "") +
+                      (hasBase
+                        ? '<div class="sample-diff-grid">' +
+                            '<div><div class="sample-block-label">Baseline</div><pre class="sample-pre">' + esc(typeof s.baseline === "string" ? s.baseline : JSON.stringify(s.baseline, null, 2)) + "</pre></div>" +
+                            '<div><div class="sample-block-label">Output</div><pre class="sample-pre">' + esc(typeof s.output === "string" ? s.output : JSON.stringify(s.output, null, 2)) + "</pre></div>" +
+                          "</div>"
+                        : (s.output !== undefined ? '<div class="sample-block-label">Output</div><pre class="sample-pre">' + esc(typeof s.output === "string" ? s.output : JSON.stringify(s.output, null, 2)) + "</pre>" : "")) +
+                      (s.ref !== undefined ? '<div class="sample-block-label">Reference</div><pre class="sample-pre">' + esc(typeof s.ref === "string" ? s.ref : JSON.stringify(s.ref, null, 2)) + "</pre>" : "") +
+                    "</div>" +
+                  "</div>"
+                );
+              }).join("")
+            : '<div class="empty-state">No samples match the current filter.</div>') +
+          (totalPages > 1
+            ? '<div class="toolbar" style="justify-content:center;margin-top:10px;margin-bottom:0;">' +
+                '<button class="btn btn-sm" id="samp-prev"' + (ui.samplePage <= 1 ? " disabled" : "") + ">Prev</button>" +
+                '<span class="small mono">Page ' + ui.samplePage + " / " + totalPages + "</span>" +
+                '<button class="btn btn-sm" id="samp-next"' + (ui.samplePage >= totalPages ? " disabled" : "") + ">Next</button>" +
+              "</div>"
+            : "") +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  /* Primitive 4: Media Grid & Before/After Image Comparison Slider */
+  function collectMediaItems(exp) {
+    const artifacts = Array.isArray(exp.artifacts) ? exp.artifacts : [];
+    const manifest = exp.grid_manifest;
+    const captionMap = new Map();
+    const manifestItems = [];
+
+    if (manifest) {
+      const rawItems = Array.isArray(manifest)
+        ? manifest
+        : (Array.isArray(manifest.items) ? manifest.items : (Array.isArray(manifest.cells) ? manifest.cells : []));
+      for (const item of rawItems) {
+        if (!item || typeof item !== "object") continue;
+        const p = item.path || item.file || item.src || "";
+        if (p) {
+          captionMap.set(p, item.caption || item.label || item.title || "");
+          manifestItems.push({ path: p, caption: item.caption || item.label || item.title || "" });
+        }
+      }
+    }
+
+    const items = [];
+    const seen = new Set();
+    for (const mi of manifestItems) {
+      const ext = extOf(mi.path);
+      if (IMAGE_EXTS.has(ext) || VIDEO_EXTS.has(ext)) {
+        seen.add(mi.path);
+        items.push({ path: mi.path, caption: mi.caption, isVideo: VIDEO_EXTS.has(ext) });
+      }
+    }
+    for (const art of artifacts) {
+      if (seen.has(art)) continue;
+      const ext = extOf(art);
+      if (IMAGE_EXTS.has(ext) || VIDEO_EXTS.has(ext)) {
+        seen.add(art);
+        items.push({ path: art, caption: captionMap.get(art) || "", isVideo: VIDEO_EXTS.has(ext) });
+      }
+    }
+    return { items, captionMap };
+  }
+
+  function renderMediaPrimitive(exp) {
+    const { items } = collectMediaItems(exp);
+    if (!items.length) return "";
+    const images = items.filter(i => !i.isVideo);
+    const videos = items.filter(i => i.isVideo);
+    const ui = state.detailUi;
+
+    const syncVideoBarHtml = videos.length >= 2
+      ? '<div class="toolbar" id="video-sync-bar" style="padding:8px 10px;background:var(--bg-subtle);border:1px solid var(--border);border-radius:var(--radius-sm);">' +
+          '<span class="small faint">Sync Videos (' + videos.length + "):</span>" +
+          '<button class="btn btn-sm btn-primary" id="btn-vid-play">Sync Play</button>' +
+          '<button class="btn btn-sm" id="btn-vid-pause">Pause</button>' +
+          '<button class="btn btn-sm" id="btn-vid-reset">Reset</button>' +
+          '<label class="small faint">Speed:</label>' +
+          '<select id="vid-rate" style="padding:3px 6px;font-size:12px;">' +
+            '<option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option>' +
+          "</select>" +
+          '<label class="check-label"><input type="checkbox" id="vid-loop" checked> Loop</label>' +
+        "</div>"
+      : "";
+
+    if (images.length >= 2) {
+      if (!ui.compareLeft || !images.some(i => i.path === ui.compareLeft)) ui.compareLeft = images[0].path;
+      if (!ui.compareRight || !images.some(i => i.path === ui.compareRight)) ui.compareRight = images[1].path;
+    }
+
+    let compareHtml = "";
+    if (ui.compareMode && images.length >= 2) {
+      const leftUrl = artifactUrl(exp.id, ui.compareLeft);
+      const rightUrl = artifactUrl(exp.id, ui.compareRight);
+      const pos = ui.comparePos;
+      compareHtml =
+        '<div style="margin-bottom:14px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-subtle);">' +
+          '<div class="toolbar">' +
+            '<span class="small faint">Before (Left):</span>' +
+            '<select id="cmp-left">' + images.map(i => '<option value="' + esc(i.path) + '"' + (i.path === ui.compareLeft ? " selected" : "") + ">" + esc(i.path) + "</option>").join("") + "</select>" +
+            '<span class="small faint">After (Right):</span>' +
+            '<select id="cmp-right">' + images.map(i => '<option value="' + esc(i.path) + '"' + (i.path === ui.compareRight ? " selected" : "") + ">" + esc(i.path) + "</option>").join("") + "</select>" +
+            '<label class="small faint">Split: <span id="cmp-pos-val" class="mono">' + pos + "%</span></label>" +
+            '<input type="range" id="cmp-range" min="0" max="100" value="' + pos + '" style="width:140px;">' +
+          "</div>" +
+          '<div class="compare-stage" id="compare-stage">' +
+            '<img src="' + esc(rightUrl) + '" alt="After">' +
+            '<div class="compare-overlay" id="compare-overlay" style="clip-path:inset(0 ' + (100 - pos) + '% 0 0);">' +
+              '<img src="' + esc(leftUrl) + '" alt="Before">' +
+            "</div>" +
+            '<div class="compare-divider" id="compare-divider" style="left:' + pos + '%;"></div>' +
+            '<div class="compare-handle" id="compare-handle" style="left:' + pos + '%;">↔</div>' +
+            '<span class="compare-label compare-label-left">' + esc(ui.compareLeft) + "</span>" +
+            '<span class="compare-label compare-label-right">' + esc(ui.compareRight) + "</span>" +
+          "</div>" +
+        "</div>";
+    }
+
+    const effectiveCols = ui.mediaCols !== null
+      ? ui.mediaCols
+      : ((exp.grid_manifest && Number(exp.grid_manifest.columns)) || 3);
+    const cols = Math.max(1, Math.min(4, effectiveCols));
+
+    return (
+      '<div class="card" id="prim-media">' +
+        '<div class="card-header">' +
+          '<h3 class="card-title">Media Grid <span class="badge badge-prim">artifacts/ (' + items.length + ")</span></h3>" +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            (images.length >= 2
+              ? '<button class="btn btn-sm' + (ui.compareMode ? " btn-primary" : "") + '" id="btn-toggle-compare">' +
+                (ui.compareMode ? "Hide Comparison Slider" : "Compare Slider") + "</button>"
+              : "") +
+            '<span class="small faint">Cols:</span>' +
+            [2, 3, 4].map(n =>
+              '<button class="pill' + (cols === n ? " active" : "") + '" data-media-cols="' + n + '">' + n + "</button>"
+            ).join("") +
+          "</div>" +
+        "</div>" +
+        '<div class="card-body">' +
+          syncVideoBarHtml +
+          compareHtml +
+          '<div class="media-grid" style="grid-template-columns:repeat(' + cols + ', minmax(0, 1fr));">' +
+            items.map((item, idx) => {
+              const url = artifactUrl(exp.id, item.path);
+              return (
+                '<div class="media-card">' +
+                  (item.isVideo
+                    ? '<video controls preload="metadata" loop class="media-thumb media-video-sync" src="' + esc(url) + '"></video>'
+                    : '<img class="media-thumb" src="' + esc(url) + '" alt="' + esc(item.caption || item.path) + '" data-lightbox-src="' + esc(url) + '" data-lightbox-cap="' + esc(item.caption || item.path) + '">') +
+                  '<div class="media-caption">' +
+                    '<span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(item.path) + '">' + esc(item.caption || item.path) + "</span>" +
+                    '<a class="small" href="' + esc(url) + '" target="_blank" rel="noopener">raw</a>' +
+                  "</div>" +
+                "</div>"
+              );
+            }).join("") +
+          "</div>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  /* Primitive 5: Figure Gallery (.svg, .png, .vl.json) */
+  function renderVlPreviewSvg(spec) {
+    const vals = spec && spec.data && Array.isArray(spec.data.values) ? spec.data.values : null;
+    if (!vals || !vals.length) return "";
+    const enc = spec.encoding || {};
+    const xf = enc.x && enc.x.field;
+    const yf = enc.y && enc.y.field;
+    if (!xf || !yf) return "";
+    const pts = vals
+      .map((r, i) => ({ x: r[xf], y: Number(r[yf]), idx: i }))
+      .filter(p => Number.isFinite(p.y));
+    if (!pts.length) return "";
+
+    const W = 360, H = 150, pl = 42, pr = 12, pt = 14, pb = 26;
+    const pw = W - pl - pr, ph = H - pt - pb;
+    const minY = Math.min(0, ...pts.map(p => p.y));
+    const maxY = Math.max(...pts.map(p => p.y), minY + 1e-6);
+    const sy = (y) => pt + ph - ((y - minY) / (maxY - minY)) * ph;
+
+    const mark = typeof spec.mark === "string" ? spec.mark : (spec.mark && spec.mark.type) || "bar";
+    const shapes = [];
+    if (mark === "bar") {
+      const bw = Math.max(4, (pw / pts.length) * 0.7);
+      pts.forEach((p, i) => {
+        const cx = pl + ((i + 0.5) / pts.length) * pw;
+        const y0 = sy(0), y1 = sy(p.y);
+        shapes.push('<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + Math.min(y0, y1).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, Math.abs(y0 - y1)).toFixed(1) + '" fill="#2563eb" opacity="0.85"/>');
+      });
+    } else {
+      const d = pts.map((p, i) => {
+        const cx = pl + (pts.length > 1 ? (i / (pts.length - 1)) * pw : pw / 2);
+        return (i ? "L" : "M") + cx.toFixed(1) + "," + sy(p.y).toFixed(1);
+      }).join(" ");
+      shapes.push('<path d="' + d + '" fill="none" stroke="#2563eb" stroke-width="2"/>');
+      pts.forEach((p, i) => {
+        const cx = pl + (pts.length > 1 ? (i / (pts.length - 1)) * pw : pw / 2);
+        shapes.push('<circle cx="' + cx.toFixed(1) + '" cy="' + sy(p.y).toFixed(1) + '" r="3" fill="#2563eb"/>');
+      });
+    }
+    return (
+      '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;max-height:170px;">' +
+      '<line x1="' + pl + '" y1="' + (H - pb) + '" x2="' + (W - pr) + '" y2="' + (H - pb) + '" stroke="#94a3b8"/>' +
+      '<line x1="' + pl + '" y1="' + pt + '" x2="' + pl + '" y2="' + (H - pb) + '" stroke="#94a3b8"/>' +
+      '<text x="' + (pl - 4) + '" y="' + (pt + 6) + '" text-anchor="end" font-size="9" fill="#64748b" font-family="monospace">' + esc(fmtVal(maxY)) + "</text>" +
+      '<text x="' + (pl - 4) + '" y="' + (H - pb) + '" text-anchor="end" font-size="9" fill="#64748b" font-family="monospace">' + esc(fmtVal(minY)) + "</text>" +
+      '<text x="' + (pl + pw / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="#64748b">' + esc(xf) + " vs " + esc(yf) + "</text>" +
+      shapes.join("") + "</svg>"
+    );
+  }
+
+  function renderFiguresPrimitive(exp) {
+    const artifacts = Array.isArray(exp.artifacts) ? exp.artifacts : [];
+    const { captionMap } = collectMediaItems(exp);
+    const figs = artifacts.filter(a => {
+      const ext = extOf(a);
+      return FIGURE_EXTS.has(ext) || ext === ".vl.json";
+    });
+    if (!figs.length) return "";
+
+    return (
+      '<div class="card" id="prim-figures">' +
+        '<div class="card-header">' +
+          '<h3 class="card-title">Figure Gallery <span class="badge badge-prim">.svg / .png / .vl.json (' + figs.length + ")</span></h3>" +
+        "</div>" +
+        '<div class="card-body">' +
+          '<div class="fig-grid">' +
+            figs.map((fig) => {
+              const ext = extOf(fig);
+              const url = artifactUrl(exp.id, fig);
+              const cap = captionMap.get(fig) || fig;
+              if (ext === ".vl.json") {
+                return (
+                  '<div class="fig-card" data-vl-card="' + esc(fig) + '">' +
+                    '<div class="fig-preview is-vl" data-vl-prev><span class="small faint">Loading Vega-Lite spec...</span></div>' +
+                    '<div class="media-caption">' +
+                      '<span class="mono">' + esc(cap) + "</span>" +
+                      '<a class="small" href="' + esc(url) + '" target="_blank" rel="noopener">JSON</a>' +
+                    "</div>" +
+                    '<div data-vl-meta style="padding:8px 10px;border-top:1px solid var(--border);font-size:12px;"></div>' +
+                  "</div>"
+                );
+              }
+              return (
+                '<div class="fig-card">' +
+                  '<div class="fig-preview">' +
+                    '<img src="' + esc(url) + '" alt="' + esc(cap) + '" data-lightbox-src="' + esc(url) + '" data-lightbox-cap="' + esc(cap) + '">' +
+                  "</div>" +
+                  '<div class="media-caption">' +
+                    '<span class="mono">' + esc(cap) + "</span>" +
+                    '<a class="small" href="' + esc(url) + '" download>download</a>' +
+                  "</div>" +
+                "</div>"
+              );
+            }).join("") +
+          "</div>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  async function hydrateVlSpecs(exp) {
+    const cards = Array.from(document.querySelectorAll("[data-vl-card]"));
+    for (const card of cards) {
+      const fig = card.dataset.vlCard;
+      const prevEl = card.querySelector("[data-vl-prev]");
+      const metaEl = card.querySelector("[data-vl-meta]");
+      if (!prevEl || !metaEl) continue;
+
+      const cacheKey = exp.id + "::" + fig;
+      let spec = state.vlSpecCache.get(cacheKey);
+      if (!spec) {
+        try {
+          spec = await apiJson(artifactUrl(exp.id, fig));
+          state.vlSpecCache.set(cacheKey, spec);
+        } catch (err) {
+          if (card.isConnected) {
+            prevEl.innerHTML = '<span class="small faint">Unable to parse spec: ' + esc(err.message) + "</span>";
+          }
+          continue;
+        }
+      }
+      if (!card.isConnected || state.selectedExpId !== exp.id) continue;
+
+      const svgPreview = renderVlPreviewSvg(spec);
+      prevEl.innerHTML = svgPreview || '<div class="small faint" style="text-align:center;">Offline Vega-Lite Spec Preview<br>(mark: <code>' + esc(typeof spec.mark === "string" ? spec.mark : (spec.mark && spec.mark.type) || "unknown") + "</code>)</div>";
+
+      const markStr = typeof spec.mark === "string" ? spec.mark : (spec.mark && spec.mark.type) || "—";
+      const encKeys = spec.encoding ? Object.entries(spec.encoding).map(([ch, v]) => ch + ":" + (v && v.field ? v.field : "?")).join(", ") : "—";
+      const dataLen = spec.data && Array.isArray(spec.data.values) ? spec.data.values.length + " inline rows" : (spec.data && spec.data.url ? spec.data.url : "—");
+      metaEl.innerHTML =
+        (spec.title ? "<div><strong>" + esc(typeof spec.title === "string" ? spec.title : spec.title.text || "") + "</strong></div>" : "") +
+        '<div class="faint mono" style="margin-top:3px;">mark=' + esc(markStr) + " · enc=[" + esc(encKeys) + "] · data=" + esc(dataLen) + "</div>" +
+        '<details class="details-box" style="margin-top:4px;"><summary class="small">View Vega-Lite JSON</summary>' +
+          '<pre class="sample-pre" style="max-height:200px;">' + esc(JSON.stringify(spec, null, 2)) + "</pre>" +
+        "</details>";
+    }
+  }
+
+  /* Main Detail Renderer */
+  function renderDetailView(root) {
+    const bundle = state.expDetailCache.get(state.selectedExpId);
+    if (!bundle) return;
+    const exp = bundle.detail;
+    const children = state.experiments.filter(e => e.parent === exp.id);
+    const flatMetrics = flattenObj(exp.metrics || {});
+    const flatLive = flattenObj(exp.live || {});
+    const flatParams = flattenObj(exp.params || {});
+    const safeUrl = safeExternalUrl(exp.telemetry_url);
+
+    let html =
+      '<div class="toolbar" style="justify-content:space-between;">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<button class="btn btn-sm" id="btn-back">← Back</button>' +
+          '<span class="small faint">' + (exp.thread ? esc(exp.thread) + " / " : "") + '<strong class="mono">' + esc(exp.id) + "</strong></span>" +
+        "</div>" +
+        '<div style="display:flex;gap:8px;">' +
+          '<button class="btn btn-sm" id="btn-diff-this">Compare in Diff</button>' +
+        "</div>" +
+      "</div>";
+
+    if (exp.status === "invalidated") {
+      html +=
+        '<div class="banner banner-warn"><strong>INVALIDATED RUN:</strong> ' +
+        esc(exp.invalidated_reason || "No reason recorded.") +
+        (exp.superseded_by
+          ? ' — Superseded by <a href="#exp/' + encodeURIComponent(exp.superseded_by) + '" class="mono" data-exp-link="' + esc(exp.superseded_by) + '">' + esc(exp.superseded_by) + "</a>"
+          : "") +
+        "</div>";
+    }
+
+    // Run Chrome card
+    html +=
+      '<div class="card' + (exp.status === "invalidated" ? " is-invalidated" : "") + '">' +
+        '<div class="card-header">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<span class="exp-id" style="font-size:15px;">' + esc(exp.id) + "</span>" +
+            '<h2 class="exp-title" style="margin:0;font-size:17px;">' + esc(exp.title) + "</h2>" +
+            statusBadge(exp.status) +
+            tierBadge(exp.tier) +
+            verdictBadge(exp.verdict) +
+            (exp.thread ? '<span class="badge badge-tag">' + esc(exp.thread) + "</span>" : "") +
+            (Array.isArray(exp.tags) ? exp.tags.map(t => '<span class="badge badge-tag">#' + esc(t) + "</span>").join("") : "") +
+          "</div>" +
+          '<span class="mono small faint">updated ' + esc(exp.updated_at || exp.created_at || "—") + "</span>" +
+        "</div>" +
+        '<div class="card-body">' +
+          (exp.takeaway ? '<div class="banner banner-info" style="margin-bottom:12px;"><strong>Takeaway:</strong> ' + esc(exp.takeaway) + "</div>" : "") +
+          (exp.decision_rule ? '<p style="margin:0 0 10px;"><strong>Hypothesis / Decision Rule:</strong> ' + esc(exp.decision_rule) + "</p>" : "") +
+          (Array.isArray(exp.assumptions) && exp.assumptions.length
+            ? '<div style="margin-bottom:10px;"><strong class="small">Assumptions:</strong><ul style="margin:4px 0;padding-left:20px;">' +
+              exp.assumptions.map(a => '<li class="small">' + esc(a) + "</li>").join("") + "</ul></div>"
+            : "") +
+          '<div class="meta-grid">' +
+            '<div><div class="meta-item-k">Git Commit</div><div class="meta-item-v mono">' + esc(exp.git_sha ? String(exp.git_sha).slice(0, 12) : "—") + (exp.git_dirty ? ' <span class="badge badge-status-failed">dirty</span>' : "") + "</div></div>" +
+            '<div><div class="meta-item-k">Branch</div><div class="meta-item-v mono">' + esc(exp.branch || "—") + "</div></div>" +
+            '<div><div class="meta-item-k">Worktree</div><div class="meta-item-v mono small">' + esc(exp.worktree || "—") + "</div></div>" +
+            '<div><div class="meta-item-k">Host / Job</div><div class="meta-item-v mono">' + esc([exp.host, exp.job_id].filter(Boolean).join(" · ") || "—") + "</div></div>" +
+            (exp.output_dir ? '<div><div class="meta-item-k">Output Dir</div><div class="meta-item-v mono small">' + esc(exp.output_dir) + "</div></div>" : "") +
+            '<div><div class="meta-item-k">Cost / Legacy</div><div class="meta-item-v">' + esc([exp.cost, exp.legacy_source].filter(Boolean).join(" · ") || "—") + "</div></div>" +
+            '<div><div class="meta-item-k">Lineage</div><div class="meta-item-v mono small">' +
+              (exp.parent ? 'parent: <a href="#exp/' + encodeURIComponent(exp.parent) + '" data-exp-link="' + esc(exp.parent) + '">' + esc(exp.parent) + "</a> " : "") +
+              (children.length ? "children: " + children.map(c => '<a href="#exp/' + encodeURIComponent(c.id) + '" data-exp-link="' + esc(c.id) + '">' + esc(c.id) + "</a>").join(", ") : (!exp.parent ? "—" : "")) +
+            "</div></div>" +
+            (safeUrl ? '<div><div class="meta-item-k">Telemetry</div><div class="meta-item-v"><a href="' + esc(safeUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(safeUrl) + "</a></div></div>" : "") +
+          "</div>" +
+          (exp.command
+            ? '<div style="margin-top:12px;"><div class="meta-item-k" style="margin-bottom:3px;">Command</div><pre class="sample-pre" style="margin:0;">' + esc(exp.command) + "</pre></div>"
+            : "") +
+          (exp.notes_md
+            ? '<details class="details-box" open style="margin-top:12px;"><summary>Notes (notes.md)</summary>' + renderMarkdownSafe(exp.notes_md) + "</details>"
+            : "") +
+          (exp.git_patch
+            ? '<details class="details-box" style="margin-top:8px;"><summary>Git Diff Patch (git.patch)</summary>' + renderPatchHtml(exp.git_patch) + "</details>"
+            : "") +
+        "</div>" +
+      "</div>";
+
+    // Primitive 1: Metrics, Live, Params & table.csv
+    const metricEntries = Object.entries(flatMetrics);
+    const liveEntries = Object.entries(flatLive);
+    const paramEntries = Object.entries(flatParams);
+    const hasTable = bundle.table.headers.length > 0;
+
+    html +=
+      '<div class="card" id="prim-metrics">' +
+        '<div class="card-header"><h3 class="card-title">Metrics, Parameters &amp; Table</h3></div>' +
+        '<div class="card-body">';
+
+    if (liveEntries.length) {
+      html += '<div class="meta-item-k" style="margin-bottom:6px;">Live Telemetry (live.json)</div><div class="kpi-grid">' +
+        liveEntries.map(([k, v]) => '<div class="kpi-card" style="border-color:var(--accent);"><div class="kpi-label">live.' + esc(k) + '</div><div class="kpi-val">' + esc(fmtVal(v)) + "</div></div>").join("") +
+        "</div>";
+    }
+    if (metricEntries.length) {
+      html += '<div class="meta-item-k" style="margin-bottom:6px;">Recorded Metrics (metrics.json)</div><div class="kpi-grid">' +
+        metricEntries.map(([k, v]) => '<div class="kpi-card"><div class="kpi-label">' + esc(k) + '</div><div class="kpi-val">' + esc(fmtVal(v)) + "</div></div>").join("") +
+        "</div>";
+    }
+    if (paramEntries.length) {
+      html += '<div class="meta-item-k" style="margin-bottom:6px;">Parameters (params.json)</div>' +
+        '<div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody>' +
+        paramEntries.map(([k, v]) => '<tr><td class="mono">' + esc(k) + '</td><td class="mono">' + esc(fmtVal(v)) + "</td></tr>").join("") +
+        "</tbody></table></div>";
+    }
+    if (!liveEntries.length && !metricEntries.length && !paramEntries.length && !hasTable) {
+      html += '<div class="small faint">No metrics, parameters, or table.csv recorded yet.</div>';
+    }
+    if (hasTable) {
+      html +=
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;">' +
+          '<div class="meta-item-k">Attached Table (table.csv · ' + bundle.table.rows.length + " rows)</div>" +
+          '<button class="btn btn-sm" id="btn-copy-exp-csv">Copy CSV</button>' +
+        "</div>" +
+        '<div class="table-wrap"><table><thead><tr>' +
+          bundle.table.headers.map(h => "<th>" + esc(h) + "</th>").join("") +
+        "</tr></thead><tbody>" +
+          bundle.table.rows.map(r => "<tr>" + r.map(c => '<td class="mono small">' + esc(c) + "</td>").join("") + "</tr>").join("") +
+        "</tbody></table></div>";
+    }
+    html += "</div></div>";
+
+    // Primitives 2, 3, 4, 5
+    html += renderCurvesPrimitive(exp, bundle.curves);
+    html += renderSamplesPrimitive(bundle.samples);
+    html += renderMediaPrimitive(exp);
+    html += renderFiguresPrimitive(exp);
+
+    root.innerHTML = html;
+
+    // Bind detail events
+    document.getElementById("btn-back").onclick = () => navigateView(state.view);
+    document.getElementById("btn-diff-this").onclick = async () => {
+      state.diff.b = exp.id;
+      if (state.diff.a === exp.id && state.experiments.length > 1) {
+        const other = state.experiments.find(e => e.id !== exp.id);
+        if (other) state.diff.a = other.id;
+      }
+      if (!state.pivot.result) await runPivotQuery();
+      navigateView("pivot");
+      const diffEl = document.getElementById("diff-card");
+      if (diffEl) diffEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    bindExpLinks(root);
+
+    const btnExpCsv = document.getElementById("btn-copy-exp-csv");
+    if (btnExpCsv) {
+      btnExpCsv.onclick = () => {
+        const csvLines = [bundle.table.headers, ...bundle.table.rows]
+          .map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(","))
+          .join("\n");
+        copyText(csvLines, "table.csv");
+      };
+    }
+
+    // Curves bindings
+    if (bundle.curves.length) {
+      drawCurvesSvg(exp, bundle.curves);
+      document.getElementById("curve-x-sel").onchange = (e) => {
+        state.detailUi.curveX = e.target.value;
+        // Drop the newly selected X key from Y series so a metric isn't plotted against itself
+        state.detailUi.curveYs = state.detailUi.curveYs.filter(k => k !== state.detailUi.curveX);
+        render();
+      };
+      const logXEl = document.getElementById("curve-logx");
+      if (logXEl) {
+        logXEl.onchange = (e) => {
+          state.detailUi.curveLogX = e.target.checked;
+          drawCurvesSvg(exp, bundle.curves);
+        };
+      }
+      const emaInput = document.getElementById("curve-ema");
+      emaInput.oninput = (e) => {
+        state.detailUi.curveEma = parseFloat(e.target.value) || 0;
+        document.getElementById("curve-ema-val").textContent = state.detailUi.curveEma.toFixed(2);
+        drawCurvesSvg(exp, bundle.curves);
+      };
+      root.querySelectorAll("[data-curve-y]").forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.curveY;
+          const idx = state.detailUi.curveYs.indexOf(k);
+          if (idx >= 0) state.detailUi.curveYs.splice(idx, 1);
+          else state.detailUi.curveYs.push(k);
+          render();
+        };
+      });
+      root.querySelectorAll("[data-overlay-id]").forEach(btn => {
+        btn.onclick = async () => {
+          const oid = btn.dataset.overlayId;
+          const idx = state.detailUi.overlayIds.indexOf(oid);
+          if (idx >= 0) {
+            state.detailUi.overlayIds.splice(idx, 1);
+            render();
+          } else {
+            try {
+              await fetchCurvesFor(oid);
+              state.detailUi.overlayIds.push(oid);
+              render();
+            } catch (err) {
+              showToast("Failed to load curves for " + oid);
+            }
+          }
+        };
+      });
+      document.getElementById("btn-dl-svg").onclick = () => {
+        const svgEl = document.getElementById("curve-svg");
+        if (!svgEl) return;
+        const clone = svgEl.cloneNode(true);
+        const ch = clone.querySelector("#curve-crosshair");
+        if (ch) ch.remove();
+        const hit = clone.querySelector("#curve-hit");
+        if (hit) hit.remove();
+        const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = exp.id + "-curves.svg";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Downloaded " + exp.id + "-curves.svg");
+      };
+    }
+
+    // Samples bindings
+    if (bundle.samples.length) {
+      const sSearch = document.getElementById("samp-search");
+      sSearch.oninput = () => {
+        state.detailUi.sampleSearch = sSearch.value;
+        state.detailUi.samplePage = 1;
+        render();
+        const el = document.getElementById("samp-search");
+        if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      };
+      root.querySelectorAll("[data-samp-filter]").forEach(btn => {
+        btn.onclick = () => { state.detailUi.sampleFilter = btn.dataset.sampFilter; state.detailUi.samplePage = 1; render(); };
+      });
+      root.querySelectorAll("[data-sample-tag]").forEach(btn => {
+        btn.onclick = () => { state.detailUi.sampleTag = btn.dataset.sampleTag; state.detailUi.samplePage = 1; render(); };
+      });
+      document.getElementById("samp-sort").onchange = (e) => {
+        state.detailUi.sampleSort = e.target.value; state.detailUi.samplePage = 1; render();
+      };
+      const prevBtn = document.getElementById("samp-prev");
+      if (prevBtn) prevBtn.onclick = () => { state.detailUi.samplePage = Math.max(1, state.detailUi.samplePage - 1); render(); };
+      const nextBtn = document.getElementById("samp-next");
+      if (nextBtn) nextBtn.onclick = () => { state.detailUi.samplePage += 1; render(); };
+    }
+
+    // Media, Sync Video & Compare Slider bindings
+    const syncVideos = () => Array.from(root.querySelectorAll("video.media-video-sync"));
+    const btnVidPlay = document.getElementById("btn-vid-play");
+    if (btnVidPlay) {
+      btnVidPlay.onclick = () => {
+        const rate = parseFloat((document.getElementById("vid-rate") || {}).value) || 1;
+        const loop = Boolean((document.getElementById("vid-loop") || {}).checked);
+        syncVideos().forEach(v => {
+          v.playbackRate = rate;
+          v.loop = loop;
+          const p = v.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        });
+      };
+      document.getElementById("btn-vid-pause").onclick = () => {
+        syncVideos().forEach(v => v.pause());
+      };
+      document.getElementById("btn-vid-reset").onclick = () => {
+        syncVideos().forEach(v => { v.pause(); v.currentTime = 0; });
+      };
+      document.getElementById("vid-rate").onchange = (e) => {
+        const rate = parseFloat(e.target.value) || 1;
+        syncVideos().forEach(v => { v.playbackRate = rate; });
+      };
+      document.getElementById("vid-loop").onchange = (e) => {
+        const loop = e.target.checked;
+        syncVideos().forEach(v => { v.loop = loop; });
+      };
+    }
+
+    root.querySelectorAll("[data-media-cols]").forEach(btn => {
+      btn.onclick = () => { state.detailUi.mediaCols = parseInt(btn.dataset.mediaCols, 10) || 3; render(); };
+    });
+    const cmpBtn = document.getElementById("btn-toggle-compare");
+    if (cmpBtn) cmpBtn.onclick = () => { state.detailUi.compareMode = !state.detailUi.compareMode; render(); };
+    const cmpLeft = document.getElementById("cmp-left");
+    if (cmpLeft) cmpLeft.onchange = (e) => { state.detailUi.compareLeft = e.target.value; render(); };
+    const cmpRight = document.getElementById("cmp-right");
+    if (cmpRight) cmpRight.onchange = (e) => { state.detailUi.compareRight = e.target.value; render(); };
+
+    function updateComparePos(pos) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pos)));
+      state.detailUi.comparePos = clamped;
+      const ov = document.getElementById("compare-overlay");
+      const dv = document.getElementById("compare-divider");
+      const hd = document.getElementById("compare-handle");
+      const rng = document.getElementById("cmp-range");
+      const lbl = document.getElementById("cmp-pos-val");
+      if (ov) ov.style.clipPath = "inset(0 " + (100 - clamped) + "% 0 0)";
+      if (dv) dv.style.left = clamped + "%";
+      if (hd) hd.style.left = clamped + "%";
+      if (rng) rng.value = String(clamped);
+      if (lbl) lbl.textContent = clamped + "%";
+    }
+
+    const cmpRange = document.getElementById("cmp-range");
+    if (cmpRange) cmpRange.oninput = (e) => updateComparePos(Number(e.target.value));
+    const cmpStage = document.getElementById("compare-stage");
+    if (cmpStage) {
+      let dragging = false;
+      const applyPointer = (clientX) => {
+        const r = cmpStage.getBoundingClientRect();
+        updateComparePos(((clientX - r.left) / r.width) * 100);
+      };
+      cmpStage.onpointerdown = (e) => { dragging = true; cmpStage.setPointerCapture(e.pointerId); applyPointer(e.clientX); };
+      cmpStage.onpointermove = (e) => { if (dragging) applyPointer(e.clientX); };
+      cmpStage.onpointerup = () => { dragging = false; };
+    }
+
+    // Lightbox bindings for images & figures
+    const zoomEls = Array.from(root.querySelectorAll("[data-lightbox-src]"));
+    zoomEls.forEach((img, idx) => {
+      img.onclick = () => {
+        state.lightbox.items = zoomEls.map(el => ({
+          src: el.dataset.lightboxSrc,
+          cap: el.dataset.lightboxCap
+        }));
+        state.lightbox.idx = idx;
+        openLightbox();
+      };
+    });
+
+    // Hydrate Vega-Lite JSON figures asynchronously
+    hydrateVlSpecs(exp);
+  }
+
+  /* ---------------- Shared Click Bindings & Lightbox ---------------- */
+
+  function bindExpRowClicks(container) {
+    container.querySelectorAll("[data-exp-id]").forEach(el => {
+      el.onclick = () => openExperiment(el.dataset.expId);
+    });
+  }
+
+  function bindExpLinks(container) {
+    container.querySelectorAll("[data-exp-link]").forEach(a => {
+      a.onclick = (e) => {
+        e.preventDefault();
+        openExperiment(a.dataset.expLink);
+      };
+    });
+  }
+
+  function openLightbox() {
+    const modal = document.getElementById("lightbox-modal");
+    const item = state.lightbox.items[state.lightbox.idx];
+    if (!item) return;
+    document.getElementById("lightbox-title").textContent =
+      item.cap + " (" + (state.lightbox.idx + 1) + "/" + state.lightbox.items.length + ")";
+    document.getElementById("lightbox-body").innerHTML =
+      '<img src="' + esc(item.src) + '" alt="' + esc(item.cap) + '">';
+    modal.classList.add("open");
+  }
+
+  function closeLightbox() {
+    document.getElementById("lightbox-modal").classList.remove("open");
+  }
+
+  /* ---------------- Main Render Dispatcher ---------------- */
+
+  function render() {
+    const root = document.getElementById("app-root");
+    if (state.selectedExpId) {
+      renderDetailView(root);
+      return;
+    }
+    if (state.view === "date") renderDateView(root);
+    else if (state.view === "topic") renderTopicView(root);
+    else if (state.view === "pivot") renderPivotView(root);
+    else if (state.view === "tree") renderTreeView(root);
+    else if (state.view === "context") renderContextView(root);
+  }
+
+  /* ---------------- Theme & Bootstrap ---------------- */
+
+  function initTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem("lab-ui-theme"); } catch (_) {}
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const theme = saved || (prefersDark ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+    document.getElementById("btn-theme").textContent = theme === "dark" ? "Light" : "Dark";
+  }
+
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute("data-theme") || "light";
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("lab-ui-theme", next); } catch (_) {}
+    document.getElementById("btn-theme").textContent = next === "dark" ? "Light" : "Dark";
+    if (state.selectedExpId) {
+      const b = state.expDetailCache.get(state.selectedExpId);
+      if (b && b.curves.length) drawCurvesSvg(b.detail, b.curves);
+    }
+  }
+
+  async function init() {
+    initTheme();
+
+    document.getElementById("brand-home").onclick = () => navigateView("date");
+    document.getElementById("btn-theme").onclick = toggleTheme;
+    document.getElementById("btn-refresh").onclick = async () => {
+      try {
+        await loadAllData();
+        if (state.view === "pivot") await runPivotQuery();
+        if (state.selectedExpId) await fetchExperimentBundle(state.selectedExpId);
+        render();
+        showToast("Refreshed");
+      } catch (err) {
+        showToast("Refresh failed: " + err.message);
+      }
+    };
+
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+      btn.onclick = async () => {
+        const v = btn.dataset.view;
+        if (v === "pivot" && !state.pivot.result) {
+          await runPivotQuery();
+        }
+        navigateView(v);
+      };
+    });
+
+    document.getElementById("lightbox-close").onclick = closeLightbox;
+    document.getElementById("lightbox-modal").onclick = (e) => {
+      if (e.target.id === "lightbox-modal") closeLightbox();
+    };
+    document.getElementById("lightbox-prev").onclick = () => {
+      if (!state.lightbox.items.length) return;
+      state.lightbox.idx = (state.lightbox.idx - 1 + state.lightbox.items.length) % state.lightbox.items.length;
+      openLightbox();
+    };
+    document.getElementById("lightbox-next").onclick = () => {
+      if (!state.lightbox.items.length) return;
+      state.lightbox.idx = (state.lightbox.idx + 1) % state.lightbox.items.length;
+      openLightbox();
+    };
+
+    window.addEventListener("keydown", (e) => {
+      const modalOpen = document.getElementById("lightbox-modal").classList.contains("open");
+      if (e.key === "Escape") {
+        if (modalOpen) closeLightbox();
+        else if (state.selectedExpId) navigateView(state.view);
+      } else if (modalOpen && e.key === "ArrowLeft") {
+        document.getElementById("lightbox-prev").click();
+      } else if (modalOpen && e.key === "ArrowRight") {
+        document.getElementById("lightbox-next").click();
+      } else if (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+        const search = document.querySelector('input[type="search"]');
+        if (search) { e.preventDefault(); search.focus(); }
+      }
+    });
+
+    window.addEventListener("hashchange", syncFromHash);
+
+    try {
+      await loadAllData();
+      const h = window.location.hash || "";
+      if (h.startsWith("#exp/")) {
+        await openExperiment(decodeURIComponent(h.slice(5)));
+      } else {
+        const v = h.replace(/^#/, "");
+        if (["date", "topic", "pivot", "tree", "context"].includes(v)) {
+          state.view = v;
+        }
+        if (state.view === "pivot") await runPivotQuery();
+        setNavActive(state.view);
+        render();
+      }
+    } catch (err) {
+      document.getElementById("app-root").innerHTML =
+        '<div class="banner banner-danger">Failed to load lab data: ' + esc(err.message) + "</div>";
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

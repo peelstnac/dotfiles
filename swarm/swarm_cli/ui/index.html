@@ -1,0 +1,2922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>swarm — Live Swarm Board</title>
+<style>
+:root {
+  --bg: #f6f8fb;
+  --bg-elev: #ffffff;
+  --bg-subtle: #eef2f7;
+  --bg-hover: #e6ecf4;
+  --bg-code: #f1f5f9;
+  --bg-term: #0f172a;
+  --term-text: #e2e8f0;
+  --term-muted: #94a3b8;
+  --border: #dfe6ef;
+  --border-strong: #c5d1e0;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-faint: #64748b;
+  --accent: #2563eb;
+  --accent-soft: #dbeafe;
+  --accent-text: #1d4ed8;
+  --green: #15803d;
+  --green-dot: #16a34a;
+  --green-bg: #dcfce7;
+  --red: #b91c1c;
+  --red-bg: #fee2e2;
+  --amber: #b45309;
+  --amber-bg: #fef3c7;
+  --indigo: #4338ca;
+  --indigo-bg: #e0e7ff;
+  --purple: #7e22ce;
+  --purple-bg: #f3e8ff;
+  --teal: #0f766e;
+  --teal-bg: #ccfbf1;
+  --slate: #475569;
+  --slate-bg: #e2e8f0;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+html[data-theme="dark"] {
+  --bg: #0b1120;
+  --bg-elev: #111827;
+  --bg-subtle: #1a2438;
+  --bg-hover: #22304a;
+  --bg-code: #0f172a;
+  --bg-term: #060b16;
+  --term-text: #e2e8f0;
+  --term-muted: #94a3b8;
+  --border: #233046;
+  --border-strong: #364763;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+  --accent: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.18);
+  --accent-text: #93c5fd;
+  --green: #4ade80;
+  --green-dot: #22c55e;
+  --green-bg: rgba(34, 197, 94, 0.16);
+  --red: #f87171;
+  --red-bg: rgba(239, 68, 68, 0.18);
+  --amber: #fbbf24;
+  --amber-bg: rgba(245, 158, 11, 0.18);
+  --indigo: #a5b4fc;
+  --indigo-bg: rgba(99, 102, 241, 0.2);
+  --purple: #d8b4fe;
+  --purple-bg: rgba(168, 85, 247, 0.2);
+  --teal: #5eead4;
+  --teal-bg: rgba(20, 184, 166, 0.18);
+  --slate: #cbd5e1;
+  --slate-bg: rgba(148, 163, 184, 0.16);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+code, pre, .mono { font-family: var(--font-mono); }
+.num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+
+/* Top bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 54px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  background: var(--text);
+  color: var(--bg-elev);
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
+}
+.brand-sub {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.run-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  flex: 1;
+}
+.run-id-title {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Badges & Pills */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.pill-mono { font-family: var(--font-mono); font-weight: 500; }
+.pill-slate { background: var(--slate-bg); color: var(--slate); border-color: var(--border); }
+.pill-blue { background: var(--accent-soft); color: var(--accent-text); }
+.pill-green { background: var(--green-bg); color: var(--green); }
+.pill-amber { background: var(--amber-bg); color: var(--amber); }
+.pill-red { background: var(--red-bg); color: var(--red); }
+.pill-indigo { background: var(--indigo-bg); color: var(--indigo); }
+.pill-purple { background: var(--purple-bg); color: var(--purple); }
+.pill-teal { background: var(--teal-bg); color: var(--teal); }
+
+/* Live Pulse Dot */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.dot-live {
+  background: var(--green-dot);
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+  animation: pulse-live 1.8s infinite;
+}
+.dot-running {
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55);
+  animation: pulse-blue 1.6s infinite;
+}
+.dot-done { background: var(--green-dot); }
+.dot-stopped { background: var(--amber); }
+.dot-failed { background: var(--red); }
+.dot-idle { background: var(--text-faint); }
+
+@keyframes pulse-live {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+  70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+@keyframes pulse-blue {
+  0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55); }
+  70% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+}
+
+/* Buttons & Form controls */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.btn:hover { background: var(--bg-hover); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.btn-primary:hover { filter: brightness(1.07); background: var(--accent); }
+.btn-sm { padding: 3px 8px; font-size: 11.5px; }
+.btn-ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
+.btn-ghost:hover { background: var(--bg-subtle); color: var(--text); }
+
+input[type="text"], input[type="search"], select, textarea {
+  background: var(--bg-elev);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 5px 9px;
+  font-size: 12.5px;
+  font-family: inherit;
+  outline: none;
+  min-width: 0;
+}
+input[type="text"]:focus, input[type="search"]:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* Shell Layout */
+.shell {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  min-height: calc(100vh - 54px);
+  width: 100%;
+  max-width: 100vw;
+}
+.sidebar {
+  background: var(--bg-elev);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: calc(100vh - 54px);
+  position: sticky;
+  top: 54px;
+}
+.sidebar-head {
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sidebar-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sidebar-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sidebar-root {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.runs-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.run-item {
+  width: 100%;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  cursor: pointer;
+  color: var(--text);
+  font-family: inherit;
+  transition: background 0.12s, border-color 0.12s;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.run-item:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+.run-item.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+}
+.run-item-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.run-item-id {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.run-item-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.run-item-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Workspace Main Column */
+.workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 18px 18px;
+  gap: 12px;
+}
+
+/* Run Defaults / Config Header Bar */
+.run-defaults-bar {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.default-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.default-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.model-combo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 2px 8px 2px 3px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  max-width: 100%;
+  min-width: 0;
+}
+.model-combo-pill .be-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+}
+.model-combo-pill .model-name {
+  font-weight: 600;
+  color: var(--text);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.model-combo-pill .model-name.is-default {
+  color: var(--text-muted);
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* Roster Strip */
+.roster-section {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 10px 12px;
+  min-width: 0;
+}
+.roster-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.section-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.roster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.agent-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.agent-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-subtle);
+}
+.agent-card.filtered {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+  background: var(--bg-elev);
+}
+.agent-card.state-killed { opacity: 0.65; }
+.agent-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.agent-name-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+.agent-name {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-card.state-killed .agent-name { text-decoration: line-through; }
+.agent-role {
+  font-size: 10.5px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.agent-card-mid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.agent-card-bot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-top: 1px dashed var(--border);
+  padding-top: 5px;
+}
+.agent-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.agent-log-btn {
+  padding: 1px 6px;
+  font-size: 10.5px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+.agent-log-btn:hover {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Backend badge tints */
+.be-cursor { background: var(--indigo-bg); color: var(--indigo); }
+.be-claude { background: var(--amber-bg); color: var(--amber); }
+.be-codex { background: var(--teal-bg); color: var(--teal); }
+.be-agy { background: var(--purple-bg); color: var(--purple); }
+.be-mock { background: var(--slate-bg); color: var(--slate); }
+
+/* Tabs Panel */
+.panel {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-subtle);
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  transition: background 0.12s, color 0.12s;
+}
+.tab-btn:hover { color: var(--text); background: var(--bg-hover); }
+.tab-btn.active {
+  background: var(--bg-elev);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.tab-count {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+.tab-btn.active .tab-count {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.tab-bar-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  min-width: 0;
+}
+.tab-pane {
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.tab-pane.active { display: flex; }
+
+/* Board Filter Bar */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  flex-wrap: wrap;
+}
+.filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.filter-pill {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+.filter-pill:hover { background: var(--bg-hover); color: var(--text); }
+.filter-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.filter-search {
+  flex: 1;
+  min-width: 150px;
+  max-width: 280px;
+}
+.filter-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+label.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* Board Feed */
+.board-feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 300px;
+  max-height: calc(100vh - 340px);
+}
+.post-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.post-card.is-system {
+  border-left-color: var(--amber);
+  background: var(--bg-elev);
+}
+.post-card.is-done {
+  border-left-color: var(--green-dot);
+}
+.post-card.is-lead {
+  border-left-color: var(--accent);
+}
+.post-card.post-flash {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.post-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.seq-badge {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+.seq-badge:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.sender-badge {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.post-model-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.post-model-badge.is-default {
+  font-style: italic;
+  color: var(--text-faint);
+}
+.mention-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.mention-chip:hover { border-color: var(--accent); }
+.mention-chip.mention-all {
+  background: var(--purple-bg);
+  color: var(--purple);
+}
+.post-ts {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.post-body {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.post-text-line {
+  white-space: pre-wrap;
+  margin: 0;
+}
+.post-code {
+  margin: 7px 0;
+  padding: 9px 11px;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.45;
+  max-width: 100%;
+}
+.inline-code {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 0.92em;
+}
+.inline-mention {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.seq-ref {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border: none;
+  border-radius: 4px;
+  padding: 0 5px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.seq-ref:hover { text-decoration: underline; }
+
+/* Bottom Bar (Steer Composer or Read-Only Hint) */
+.board-footer {
+  border-top: 1px solid var(--border);
+  padding: 10px 12px;
+  background: var(--bg-elev);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.readonly-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cmd-hint-box {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 9px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text);
+  overflow: hidden;
+}
+.cmd-hint-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.steer-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.steer-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.steer-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.steer-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.steer-textarea {
+  flex: 1;
+  resize: vertical;
+  min-height: 44px;
+  max-height: 140px;
+  font-family: var(--font-sans);
+  line-height: 1.45;
+}
+.steer-status {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* Brief & Report Tab */
+.docs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+}
+.doc-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.doc-card-head {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elev);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.doc-card-title {
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.doc-card-body {
+  padding: 14px;
+  overflow-y: auto;
+  max-height: calc(100vh - 300px);
+  min-width: 0;
+}
+.md-view h1, .md-view h2, .md-view h3, .md-view h4 {
+  margin: 14px 0 6px;
+  line-height: 1.3;
+}
+.md-view h1 { font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+.md-view h2 { font-size: 15.5px; }
+.md-view h3 { font-size: 14px; }
+.md-view p { margin: 0 0 9px; }
+.md-view ul, .md-view ol { margin: 0 0 10px; padding-left: 20px; }
+.md-view li { margin-bottom: 3px; }
+.md-view blockquote {
+  margin: 8px 0;
+  padding: 6px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border-radius: 0 4px 4px 0;
+}
+.md-view pre {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  overflow-x: auto;
+  font-size: 12px;
+}
+.md-view hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+.md-view table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 12.5px;
+}
+.md-view th, .md-view td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+}
+.md-view th { background: var(--bg-subtle); font-weight: 600; }
+.raw-pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Worker Logs Tab */
+.logs-toolbar {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.log-agent-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.log-meta-bar {
+  padding: 6px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.log-viewer {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--bg-term);
+  color: var(--term-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow: auto;
+  flex: 1;
+  min-height: 320px;
+  max-height: calc(100vh - 330px);
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.log-sep { color: #60a5fa; font-weight: 700; }
+.log-stderr { color: #f87171; font-weight: 700; }
+
+/* Artifacts Tab */
+.artifacts-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  min-height: 360px;
+  max-height: calc(100vh - 280px);
+}
+.artifacts-list-pane {
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.artifacts-search-wrap {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.artifacts-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.artifact-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  min-width: 0;
+}
+.artifact-item:hover { background: var(--bg-subtle); }
+.artifact-item.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.artifact-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.artifact-preview-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.artifact-preview-head {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.artifact-preview-body {
+  padding: 12px;
+  overflow: auto;
+  flex: 1;
+  min-width: 0;
+}
+.artifact-img-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+.artifact-img-wrap img {
+  max-width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+/* Empty & Toast states */
+.empty-state {
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.empty-state h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text);
+}
+.empty-state p {
+  margin: 0;
+  max-width: 480px;
+  font-size: 13px;
+}
+.empty-cmd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 520px;
+  text-align: left;
+}
+.toast {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  z-index: 90;
+  background: var(--text);
+  color: var(--bg-elev);
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.16s, transform 0.16s;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+.mobile-menu-btn { display: none; }
+
+@media (max-width: 1060px) {
+  .docs-grid { grid-template-columns: minmax(0, 1fr); }
+  .artifacts-layout { grid-template-columns: 220px minmax(0, 1fr); }
+}
+@media (max-width: 880px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .mobile-menu-btn { display: inline-flex; }
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 54px;
+    width: 280px;
+    z-index: 50;
+    transform: translateX(-100%);
+    transition: transform 0.18s;
+    box-shadow: var(--shadow-md);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .artifacts-layout { grid-template-columns: minmax(0, 1fr); }
+  .artifacts-list-pane { border-right: none; border-bottom: 1px solid var(--border); max-height: 180px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="btn btn-sm mobile-menu-btn" id="btnSidebarToggle" aria-label="Toggle runs sidebar">Runs</button>
+  <div class="brand">
+    <span class="brand-logo">swarm</span>
+    <span class="brand-sub">Live Board</span>
+  </div>
+  <div class="run-header-meta" id="topRunMeta"></div>
+  <div class="topbar-right">
+    <span class="pill pill-slate" id="pollBadge" title="Polling status">Idle</span>
+    <span class="pill pill-slate" id="modeBadge">Read-Only</span>
+    <button type="button" class="btn btn-sm" id="btnRefresh" title="Refresh active run and sidebar">Refresh</button>
+    <button type="button" class="btn btn-sm" id="btnTheme" title="Toggle light/dark theme">Dark</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-title-row">
+        <span class="sidebar-title">Runs <span class="tab-count" id="runsCount">0</span></span>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshRuns" title="Refresh run list">Sync</button>
+      </div>
+      <div class="sidebar-root" id="stateRootLabel" title=""></div>
+      <input type="search" id="runsSearch" placeholder="Filter runs..." aria-label="Filter runs">
+    </div>
+    <div class="runs-list" id="runsList"></div>
+  </aside>
+
+  <main class="workspace" id="workspace">
+    <div class="empty-state" id="emptyWorkspace" style="display:none;">
+      <h3>No Swarm Runs Found</h3>
+      <p>Start a 3-tier or 2-tier swarm in this repository and this board will automatically pick it up at 0 agent tokens.</p>
+      <div class="empty-cmd-list">
+        <div class="cmd-hint-box">
+          <span class="cmd-hint-text">swarm start "Implement feature X with tests"</span>
+          <button type="button" class="btn btn-sm" data-copy-text='swarm start "Implement feature X with tests"'>Copy</button>
+        </div>
+        <div class="cmd-hint-box">
+          <span class="cmd-hint-text">swarm init</span>
+          <button type="button" class="btn btn-sm" data-copy-text="swarm init">Copy</button>
+        </div>
+      </div>
+      <div class="sidebar-root" id="emptyStateRoot"></div>
+    </div>
+
+    <div id="runContent" style="display:none; flex-direction:column; gap:12px; min-width:0; flex:1;">
+      <section class="run-defaults-bar" id="runDefaultsBar" aria-label="Configured Run Defaults"></section>
+      <section class="roster-section" aria-label="Swarm Roster">
+        <div class="roster-header">
+          <span class="section-label">
+            Roster <span class="tab-count" id="rosterCount">0</span>
+            <span class="pill pill-mono pill-slate" id="headSeqBadge">head #0</span>
+          </span>
+          <div id="rosterFilterNotice" style="display:none; align-items:center; gap:6px;">
+            <span class="pill pill-blue" id="rosterFilterLabel"></span>
+            <button type="button" class="btn btn-sm" id="btnClearAgentFilter">Clear filter</button>
+          </div>
+        </div>
+        <div class="roster-grid" id="rosterGrid"></div>
+      </section>
+
+      <section class="panel" aria-label="Swarm Workspace">
+        <div class="tab-bar">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" role="tab" data-tab="board">
+              Board <span class="tab-count" id="tabBoardCount">0</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" data-tab="docs">
+              Brief &amp; Report <span class="pill pill-green" id="tabReportBadge" style="display:none; padding:0 6px; font-size:10px;">Ready</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" data-tab="logs">
+              Worker Logs <span class="tab-count" id="tabLogsCount">0</span>
+            </button>
+            <button type="button" class="tab-btn" role="tab" data-tab="artifacts">
+              Artifacts <span class="tab-count" id="tabArtifactsCount">0</span>
+            </button>
+          </div>
+          <div class="tab-bar-meta" id="tabBarMeta"></div>
+        </div>
+
+        <!-- Tab 1: Board -->
+        <div class="tab-pane active" id="pane-board">
+          <div class="filter-bar">
+            <div class="filter-pills" id="boardModePills">
+              <button type="button" class="filter-pill active" data-mode="all">All</button>
+              <button type="button" class="filter-pill" data-mode="done">[done]</button>
+              <button type="button" class="filter-pill" data-mode="system">[system]</button>
+              <button type="button" class="filter-pill" data-mode="mentions">@mentions</button>
+            </div>
+            <select id="agentFilterSelect" aria-label="Filter by agent">
+              <option value="">All members</option>
+            </select>
+            <input type="search" class="filter-search" id="boardSearch" placeholder="Search posts, #seq, @mention..." aria-label="Search board">
+            <div class="filter-right">
+              <label class="check-label">
+                <input type="checkbox" id="chkAutoScroll" checked>
+                Auto-scroll
+              </label>
+              <button type="button" class="btn btn-sm" id="btnJumpLatest">Latest</button>
+            </div>
+          </div>
+          <div class="board-feed" id="boardFeed"></div>
+          <div class="board-footer" id="boardFooter"></div>
+        </div>
+
+        <!-- Tab 2: Brief & Report -->
+        <div class="tab-pane" id="pane-docs">
+          <div class="docs-grid">
+            <article class="doc-card">
+              <div class="doc-card-head">
+                <span class="doc-card-title">Brief <span class="pill pill-mono pill-slate">brief.md</span></span>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-sm" id="btnToggleBriefRaw">Raw</button>
+                  <button type="button" class="btn btn-sm" id="btnCopyBrief">Copy</button>
+                </div>
+              </div>
+              <div class="doc-card-body" id="briefBody"></div>
+            </article>
+            <article class="doc-card">
+              <div class="doc-card-head">
+                <span class="doc-card-title">
+                  Report <span class="pill pill-mono pill-slate">report.md</span>
+                  <span class="pill pill-amber" id="reportReadyPill">Pending</span>
+                </span>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-sm" id="btnToggleReportRaw">Raw</button>
+                  <button type="button" class="btn btn-sm" id="btnCopyReport">Copy</button>
+                </div>
+              </div>
+              <div class="doc-card-body" id="reportBody"></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Tab 3: Worker Logs -->
+        <div class="tab-pane" id="pane-logs">
+          <div class="logs-toolbar">
+            <div class="log-agent-pills" id="logAgentPills"></div>
+            <div style="margin-left:auto; display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+              <input type="search" id="logFilterInput" placeholder="Filter lines..." aria-label="Filter log lines" style="width:155px;">
+              <select id="logTailSelect" aria-label="Log tail line count">
+                <option value="100">Last 100</option>
+                <option value="200" selected>Last 200</option>
+                <option value="500">Last 500</option>
+                <option value="1000">Last 1000</option>
+              </select>
+              <button type="button" class="btn btn-sm" id="btnCopyLog">Copy</button>
+              <button type="button" class="btn btn-sm" id="btnRefreshLog">Refresh</button>
+            </div>
+          </div>
+          <div class="log-meta-bar" id="logMetaBar">Select a worker to inspect logs.</div>
+          <pre class="log-viewer" id="logViewer"></pre>
+        </div>
+
+        <!-- Tab 4: Artifacts -->
+        <div class="tab-pane" id="pane-artifacts">
+          <div class="artifacts-layout">
+            <div class="artifacts-list-pane">
+              <div class="artifacts-search-wrap">
+                <input type="search" id="artifactsSearch" placeholder="Filter artifacts..." aria-label="Filter artifacts" style="width:100%;">
+              </div>
+              <div class="artifacts-list" id="artifactsList"></div>
+            </div>
+            <div class="artifact-preview-pane">
+              <div class="artifact-preview-head" id="artifactPreviewHead">
+                <span class="mono" style="font-size:12px; color:var(--text-muted);">Select an artifact to preview</span>
+              </div>
+              <div class="artifact-preview-body" id="artifactPreviewBody">
+                <div class="empty-state"><p>No artifact selected.</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const state = {
+    stateRoot: "",
+    allowSteer: false,
+    runs: [],
+    selectedRunId: "",
+    runDetail: null,
+    posts: [],
+    postsBySeq: new Map(),
+    headSeq: 0,
+    activeTab: "board",
+    boardMode: "all",
+    agentFilter: "",
+    boardSearch: "",
+    runsSearch: "",
+    autoScroll: true,
+    briefRaw: false,
+    reportRaw: false,
+    selectedLogAgent: "",
+    logTail: 200,
+    logFilter: "",
+    logPayload: null,
+    selectedArtifact: "",
+    artifactsSearch: "",
+    artifactRawMd: false,
+    pollTimer: null,
+    emptyPollTimer: null,
+    pollTick: 0,
+    steerSenderEdited: false,
+    toastTimer: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function esc(val) {
+    return String(val == null ? "" : val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showToast(msg) {
+    const el = $("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  async function copyText(text, label) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast(label || "Copied to clipboard");
+        return;
+      }
+    } catch (_) {
+      // Fall through to execCommand fallback
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast(label || "Copied to clipboard");
+    } catch (_) {
+      showToast("Copy failed");
+    } finally {
+      document.body.removeChild(ta);
+    }
+  }
+
+  function initTheme() {
+    let saved = "";
+    try { saved = localStorage.getItem("swarm-ui-theme") || ""; } catch (_) {}
+    if (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      saved = "dark";
+    }
+    applyTheme(saved === "dark" ? "dark" : "light");
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    $("btnTheme").textContent = theme === "dark" ? "Light" : "Dark";
+    try { localStorage.setItem("swarm-ui-theme", theme); } catch (_) {}
+  }
+
+  async function apiJson(url, opts) {
+    const resp = await fetch(url, opts);
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const err = new Error(data.error || ("HTTP " + resp.status));
+      err.status = resp.status;
+      throw err;
+    }
+    return data;
+  }
+
+  function encodePathSegments(relpath) {
+    return String(relpath || "")
+      .split("/")
+      .map((seg) => encodeURIComponent(seg))
+      .join("/");
+  }
+
+  function shortTime(iso) {
+    const s = String(iso || "");
+    const t = s.indexOf("T");
+    if (t >= 0 && s.length >= t + 9) return s.slice(t + 1, t + 9);
+    return s;
+  }
+
+  function shortDate(iso) {
+    const s = String(iso || "");
+    if (s.length >= 16 && s.indexOf("T") === 10) {
+      return s.slice(5, 10) + " " + s.slice(11, 16);
+    }
+    return s;
+  }
+
+  function senderColorClass(name) {
+    const low = String(name || "").toLowerCase();
+    if (low === "system") return "pill-amber";
+    if (low === "orchestrator" || low === "coordinator") return "pill-indigo";
+    if (low === "user") return "pill-teal";
+    const palette = ["pill-blue", "pill-purple", "pill-green", "pill-teal", "pill-indigo"];
+    let hash = 0;
+    for (let i = 0; i < low.length; i += 1) {
+      hash = ((hash * 31) + low.charCodeAt(i)) >>> 0;
+    }
+    return palette[hash % palette.length];
+  }
+
+  function statusPillHtml(status, active) {
+    const s = String(status || "unknown").toLowerCase();
+    if (active) {
+      return '<span class="pill pill-green"><span class="dot dot-live"></span>' + esc(s) + "</span>";
+    }
+    if (s === "done") return '<span class="pill pill-green">' + esc(s) + "</span>";
+    if (s === "failed" || s === "error") return '<span class="pill pill-red">' + esc(s) + "</span>";
+    if (s === "stopped") return '<span class="pill pill-amber">' + esc(s) + "</span>";
+    return '<span class="pill pill-slate">' + esc(s) + "</span>";
+  }
+
+  function agentStateBadge(ag) {
+    const raw = String(ag.state || "idle").toLowerCase();
+    if (raw === "running") {
+      return '<span class="pill pill-blue"><span class="dot dot-running"></span>running</span>';
+    }
+    if (raw === "idle") {
+      return '<span class="pill pill-slate" title="Sleeping at 0 tokens until @mentioned">idle &middot; 0 tok</span>';
+    }
+    if (raw === "done") {
+      return '<span class="pill pill-green">done</span>';
+    }
+    if (raw === "killed") {
+      return '<span class="pill pill-slate">killed</span>';
+    }
+    if (raw === "external") {
+      return '<span class="pill pill-purple" title="External 2-tier coordinator">external</span>';
+    }
+    if (raw === "failed" || raw === "error") {
+      return '<span class="pill pill-red" title="' + esc(ag.last_error || "Exited with error") + '">error</span>';
+    }
+    if (raw === "stopped") {
+      return '<span class="pill pill-amber">stopped</span>';
+    }
+    return '<span class="pill pill-slate">' + esc(raw) + "</span>";
+  }
+
+  function backendClass(backend) {
+    const b = String(backend || "?").toLowerCase();
+    return ["cursor", "claude", "codex", "agy", "mock"].includes(b) ? ("be-" + b) : "pill-slate";
+  }
+
+  function modelComboPill(backend, model) {
+    const b = String(backend || "?").toLowerCase();
+    const rawModel = String(model || "").trim();
+    const hasModel = rawModel.length > 0;
+    const label = hasModel ? rawModel : "(cli default)";
+    const title = "Backend: " + b + " · Model: " + label;
+    return (
+      '<span class="model-combo-pill" title="' + esc(title) + '">' +
+        '<span class="be-tag ' + backendClass(b) + '">' + esc(b) + "</span>" +
+        '<span class="model-name' + (hasModel ? "" : " is-default") + '">' + esc(label) + "</span>" +
+      "</span>"
+    );
+  }
+
+  function lookupAgent(sender) {
+    const detail = state.runDetail;
+    if (!detail || !detail.meta || !detail.meta.agents) return null;
+    const agents = detail.meta.agents;
+    const key = String(sender || "");
+    if (Object.prototype.hasOwnProperty.call(agents, key)) return agents[key];
+    const low = key.toLowerCase();
+    for (const name of Object.keys(agents)) {
+      if (name.toLowerCase() === low) return agents[name];
+    }
+    return null;
+  }
+
+  function postModelBadgeHtml(post) {
+    const ag = lookupAgent(post.from);
+    if (!ag) return "";
+    const backend = String(ag.backend || "").trim();
+    const model = String(ag.model || "").trim();
+    const isDefault = !model;
+    const modelText = model || "(cli default)";
+    const text = backend ? (backend + " · " + modelText) : modelText;
+    const title = "Backend: " + (backend || "?") + " · Model: " + modelText;
+    return '<span class="post-model-badge' + (isDefault ? " is-default" : "") + '" title="' + esc(title) + '">' + esc(text) + "</span>";
+  }
+
+  function agentsModelSignature(detail) {
+    if (!detail || !detail.meta || !detail.meta.agents) return "";
+    const agents = detail.meta.agents;
+    return Object.keys(agents).sort().map((n) => {
+      const a = agents[n] || {};
+      return n + ":" + String(a.backend || "") + ":" + String(a.model || "");
+    }).join("|");
+  }
+
+  function isDonePost(post) {
+    const body = String(post.body || "");
+    return /(^|\s)\[done\](\s|$|[.,:;!])/i.test(body);
+  }
+
+  function isSystemPost(post) {
+    const from = String(post.from || "").toLowerCase();
+    const body = String(post.body || "").trim();
+    return from === "system" || body.toLowerCase().startsWith("[system]");
+  }
+
+  /* Safe inline formatter: HTML-escapes first, then formats inline code, bold, @mentions, #seq refs */
+  function formatInlineSafe(rawText) {
+    const codeSpans = [];
+    let work = String(rawText || "").replace(/`([^`\n]+)`/g, (_m, inner) => {
+      const idx = codeSpans.length;
+      codeSpans.push('<code class="inline-code">' + esc(inner) + "</code>");
+      return "\u0000CODE" + idx + "\u0000";
+    });
+
+    work = esc(work);
+    work = work.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    work = work.replace(/(^|[^A-Za-z0-9_.\-/])@([A-Za-z0-9][A-Za-z0-9_-]*)/g, (_m, pre, target) => {
+      return pre + '<span class="inline-mention">@' + target + "</span>";
+    });
+    work = work.replace(/(^|[^A-Za-z0-9_&;])#(\d+)\b/g, (_m, pre, num) => {
+      return pre + '<button type="button" class="seq-ref" data-jump-seq="' + num + '">#' + num + "</button>";
+    });
+    work = work.replace(/\u0000CODE(\d+)\u0000/g, (_m, idx) => codeSpans[Number(idx)] || "");
+    return work;
+  }
+
+  function formatPostBody(body) {
+    const text = String(body || "");
+    const parts = [];
+    const fenceRe = /```([A-Za-z0-9_+-]*)\n?([\s\S]*?)```/g;
+    let last = 0;
+    let match;
+    while ((match = fenceRe.exec(text)) !== null) {
+      if (match.index > last) {
+        const chunk = text.slice(last, match.index);
+        if (chunk.trim()) {
+          parts.push('<p class="post-text-line">' + formatInlineSafe(chunk.replace(/^\n+|\n+$/g, "")) + "</p>");
+        }
+      }
+      const codeBody = match[2].replace(/\n$/, "");
+      parts.push('<pre class="post-code"><code>' + esc(codeBody) + "</code></pre>");
+      last = fenceRe.lastIndex;
+    }
+    if (last < text.length) {
+      const tail = text.slice(last).replace(/^\n+|\n+$/g, "");
+      if (tail) {
+        parts.push('<p class="post-text-line">' + formatInlineSafe(tail) + "</p>");
+      }
+    }
+    if (!parts.length) {
+      return '<p class="post-text-line">' + formatInlineSafe(text) + "</p>";
+    }
+    return parts.join("");
+  }
+
+  /* Safe offline Markdown renderer (all text escaped before formatting) */
+  function renderMarkdownSafe(md) {
+    const lines = String(md || "").replace(/\r\n/g, "\n").split("\n");
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (!line.trim()) {
+        i += 1;
+        continue;
+      }
+      if (line.trim().startsWith("```")) {
+        const buf = [];
+        i += 1;
+        while (i < lines.length && !lines[i].trim().startsWith("```")) {
+          buf.push(lines[i]);
+          i += 1;
+        }
+        if (i < lines.length) i += 1;
+        out.push("<pre><code>" + esc(buf.join("\n")) + "</code></pre>");
+        continue;
+      }
+      const hMatch = /^(#{1,6})\s+(.*)$/.exec(line);
+      if (hMatch) {
+        const lvl = hMatch[1].length;
+        out.push("<h" + lvl + ">" + formatInlineSafe(hMatch[2]) + "</h" + lvl + ">");
+        i += 1;
+        continue;
+      }
+      if (/^(\s*[-*_]\s*){3,}$/.test(line)) {
+        out.push("<hr>");
+        i += 1;
+        continue;
+      }
+      if (line.trim().startsWith(">")) {
+        const qLines = [];
+        while (i < lines.length && lines[i].trim().startsWith(">")) {
+          qLines.push(lines[i].trim().replace(/^>\s?/, ""));
+          i += 1;
+        }
+        out.push("<blockquote>" + qLines.map(formatInlineSafe).join("<br>") + "</blockquote>");
+        continue;
+      }
+      if (
+        line.includes("|")
+        && i + 1 < lines.length
+        && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i + 1])
+      ) {
+        const parseRow = (row) => row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+        const headers = parseRow(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].includes("|") && lines[i].trim()) {
+          rows.push(parseRow(lines[i]));
+          i += 1;
+        }
+        let html = "<table><thead><tr>" + headers.map((h) => "<th>" + formatInlineSafe(h) + "</th>").join("") + "</tr></thead><tbody>";
+        for (const r of rows) {
+          html += "<tr>" + headers.map((_, idx) => "<td>" + formatInlineSafe(r[idx] || "") + "</td>").join("") + "</tr>";
+        }
+        html += "</tbody></table>";
+        out.push(html);
+        continue;
+      }
+      if (/^\s*[-*+]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+          items.push("<li>" + formatInlineSafe(lines[i].replace(/^\s*[-*+]\s+/, "")) + "</li>");
+          i += 1;
+        }
+        out.push("<ul>" + items.join("") + "</ul>");
+        continue;
+      }
+      if (/^\s*\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push("<li>" + formatInlineSafe(lines[i].replace(/^\s*\d+\.\s+/, "")) + "</li>");
+          i += 1;
+        }
+        out.push("<ol>" + items.join("") + "</ol>");
+        continue;
+      }
+      const para = [];
+      while (
+        i < lines.length
+        && lines[i].trim()
+        && !lines[i].trim().startsWith("```")
+        && !/^(#{1,6})\s+/.test(lines[i])
+        && !lines[i].trim().startsWith(">")
+        && !/^\s*[-*+]\s+/.test(lines[i])
+        && !/^\s*\d+\.\s+/.test(lines[i])
+      ) {
+        para.push(lines[i]);
+        i += 1;
+      }
+      out.push("<p>" + formatInlineSafe(para.join("\n")).replace(/\n/g, "<br>") + "</p>");
+    }
+    return '<div class="md-view">' + out.join("") + "</div>";
+  }
+
+  /* Rendering */
+  function renderTopBar() {
+    const modeBadge = $("modeBadge");
+    if (state.allowSteer) {
+      modeBadge.className = "pill pill-amber";
+      modeBadge.textContent = "Steer Enabled";
+    } else {
+      modeBadge.className = "pill pill-slate";
+      modeBadge.textContent = "Read-Only";
+    }
+
+    const metaEl = $("topRunMeta");
+    const defaultsEl = $("runDefaultsBar");
+    const detail = state.runDetail;
+    if (!detail) {
+      metaEl.innerHTML = "";
+      if (defaultsEl) defaultsEl.innerHTML = "";
+      updatePollBadge();
+      return;
+    }
+    const meta = detail.meta || {};
+    const branch = meta.branch || "(non-git)";
+    const snap = meta.snapshotted ? '<span class="pill pill-purple">snapshot</span>' : "";
+    const modeCls = meta.mode === "2-tier" ? "pill-teal" : "pill-indigo";
+    const runnerWarn = !detail.active && (meta.status === "running" || meta.status === "starting")
+      ? '<span class="pill pill-red">runner dead</span>'
+      : "";
+    metaEl.innerHTML =
+      '<span class="run-id-title" title="' + esc(detail.id) + '">' + esc(detail.id) + "</span>" +
+      '<span class="pill ' + modeCls + '">' + esc(meta.mode || "3-tier") + "</span>" +
+      statusPillHtml(meta.status, detail.active) +
+      runnerWarn +
+      '<span class="pill pill-mono pill-slate num">turns ' + esc(meta.total_turns || 0) + "/" + esc(meta.max_turns || 100) + "</span>";
+
+    if (defaultsEl) {
+      const isTwoTier = meta.mode === "2-tier";
+      const orchAg = (meta.agents && meta.agents.orchestrator) ? meta.agents.orchestrator : null;
+      const orchBackend = (orchAg && orchAg.backend) || meta.default_backend || "cursor";
+      const orchModel = (orchAg && orchAg.model !== undefined && orchAg.model !== null)
+        ? orchAg.model
+        : (meta.default_model || "");
+      const workerBackend = meta.worker_backend || meta.default_backend || "cursor";
+      const workerModel = (meta.worker_model !== undefined && meta.worker_model !== null)
+        ? meta.worker_model
+        : (meta.default_model || "");
+      const leadGroup = isTwoTier
+        ? '<span class="default-group"><span class="default-label">Coordinator</span><span class="pill pill-purple">external (main)</span></span>'
+        : '<span class="default-group"><span class="default-label">Orchestrator</span>' + modelComboPill(orchBackend, orchModel) + "</span>";
+      const workerGroup =
+        '<span class="default-group"><span class="default-label">Workers</span>' + modelComboPill(workerBackend, workerModel) + "</span>";
+      const branchGroup =
+        '<span class="default-group" style="margin-left:auto;"><span class="default-label">Branch</span>' +
+          '<span class="pill pill-mono pill-slate" title="Integration branch">' + esc(branch) + "</span>" +
+          snap +
+        "</span>";
+      defaultsEl.innerHTML = leadGroup + workerGroup + branchGroup;
+    }
+    updatePollBadge();
+  }
+
+  function updatePollBadge() {
+    const badge = $("pollBadge");
+    if (!state.runDetail) {
+      if (state.emptyPollTimer) {
+        badge.className = "pill pill-slate";
+        badge.textContent = "Watching for runs";
+      } else {
+        badge.className = "pill pill-slate";
+        badge.textContent = "Idle";
+      }
+      return;
+    }
+    if (state.runDetail.active) {
+      badge.className = "pill pill-green";
+      badge.innerHTML = '<span class="dot dot-live"></span>Live &middot; 1s';
+    } else {
+      badge.className = "pill pill-slate";
+      badge.textContent = "Paused (finished)";
+    }
+  }
+
+  function renderRunsSidebar() {
+    $("runsCount").textContent = String(state.runs.length);
+    const rootEl = $("stateRootLabel");
+    rootEl.textContent = state.stateRoot || "";
+    rootEl.title = state.stateRoot || "";
+    $("emptyStateRoot").textContent = state.stateRoot ? ("State root: " + state.stateRoot) : "";
+
+    const q = state.runsSearch.trim().toLowerCase();
+    const filtered = state.runs.filter((r) => {
+      if (!q) return true;
+      return (
+        String(r.id).toLowerCase().includes(q)
+        || String(r.mode).toLowerCase().includes(q)
+        || String(r.status).toLowerCase().includes(q)
+        || String(r.branch || "").toLowerCase().includes(q)
+      );
+    });
+
+    const listEl = $("runsList");
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="empty-state" style="padding:18px 8px;"><p>' +
+        (state.runs.length ? "No runs match filter." : "No runs recorded yet.") + "</p></div>";
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((r) => {
+      const selected = r.id === state.selectedRunId ? " selected" : "";
+      const dotCls = r.active
+        ? "dot-live"
+        : r.status === "done"
+          ? "dot-done"
+          : r.status === "failed"
+            ? "dot-failed"
+            : r.status === "stopped"
+              ? "dot-stopped"
+              : "dot-idle";
+      const modeCls = r.mode === "2-tier" ? "pill-teal" : "pill-indigo";
+      const reportBadge = r.report_ready ? '<span class="pill pill-green">report</span>' : "";
+      return (
+        '<button type="button" class="run-item' + selected + '" data-run-id="' + esc(r.id) + '">' +
+          '<div class="run-item-top">' +
+            '<span class="dot ' + dotCls + '"></span>' +
+            '<span class="run-item-id" title="' + esc(r.id) + '">' + esc(r.id) + "</span>" +
+          "</div>" +
+          '<div class="run-item-badges">' +
+            '<span class="pill ' + modeCls + '">' + esc(r.mode) + "</span>" +
+            '<span class="pill pill-slate">' + esc(r.status) + "</span>" +
+            reportBadge +
+          "</div>" +
+          '<div class="run-item-stats num">' +
+            "<span>" + esc(r.total_turns) + "/" + esc(r.max_turns) + " turns &middot; " + esc(r.post_count) + " posts</span>" +
+            "<span>" + esc(shortDate(r.created_at)) + "</span>" +
+          "</div>" +
+        "</button>"
+      );
+    }).join("");
+  }
+
+  function renderRoster() {
+    const detail = state.runDetail;
+    if (!detail) return;
+    const agents = (detail.meta && detail.meta.agents) ? detail.meta.agents : {};
+    const names = Object.keys(agents);
+    $("rosterCount").textContent = String(names.length);
+    $("headSeqBadge").textContent = "head #" + state.headSeq;
+
+    const filterNotice = $("rosterFilterNotice");
+    if (state.agentFilter) {
+      filterNotice.style.display = "flex";
+      $("rosterFilterLabel").textContent = "Filtered: @" + state.agentFilter;
+    } else {
+      filterNotice.style.display = "none";
+    }
+
+    const grid = $("rosterGrid");
+    if (!names.length) {
+      grid.innerHTML = '<div style="color:var(--text-muted); font-size:12px;">No members registered.</div>';
+      return;
+    }
+
+    const logSet = new Set(detail.logs || []);
+    grid.innerHTML = names.map((name) => {
+      const ag = agents[name] || {};
+      const stateCls = "state-" + String(ag.state || "idle").toLowerCase();
+      const filteredCls = state.agentFilter === name ? " filtered" : "";
+      const rwPill = ag.write
+        ? '<span class="pill pill-mono pill-amber" title="Isolated git write worktree">write</span>'
+        : '<span class="pill pill-mono pill-slate" title="Shared read-only worktree">ro</span>';
+      const cursor = Number(ag.cursor || 0);
+      const unread = state.headSeq > cursor ? (state.headSeq - cursor) : 0;
+      const cursorText = "#" + cursor + "/#" + state.headSeq + (unread > 0 && detail.active ? (" (+" + unread + ")") : "");
+      const logLabel = logSet.has(name) ? "Logs" : "Log";
+      return (
+        '<div class="agent-card ' + esc(stateCls) + filteredCls + '" data-agent-card="' + esc(name) + '" title="Click to filter board by ' + esc(name) + '">' +
+          '<div class="agent-card-top">' +
+            '<div class="agent-name-wrap">' +
+              '<span class="agent-name">' + esc(name) + "</span>" +
+              '<span class="agent-role">' + esc(ag.role || "worker") + "</span>" +
+            "</div>" +
+            agentStateBadge(ag) +
+          "</div>" +
+          '<div class="agent-card-mid">' +
+            modelComboPill(ag.backend, ag.model) +
+            rwPill +
+          "</div>" +
+          '<div class="agent-card-bot num">' +
+            '<div class="agent-metrics">' +
+              "<span>turns " + esc(ag.turns || 0) + "</span>" +
+              '<span title="Agent cursor vs board head">' + esc(cursorText) + "</span>" +
+            "</div>" +
+            '<button type="button" class="agent-log-btn" data-open-log="' + esc(name) + '" title="Open worker log">' + logLabel + "</button>" +
+          "</div>" +
+        "</div>"
+      );
+    }).join("");
+  }
+
+  function renderAgentFilterOptions() {
+    const sel = $("agentFilterSelect");
+    const detail = state.runDetail;
+    const names = new Set();
+    if (detail && detail.meta && detail.meta.agents) {
+      for (const n of Object.keys(detail.meta.agents)) names.add(n);
+    }
+    for (const p of state.posts) {
+      if (p.from) names.add(String(p.from));
+      if (Array.isArray(p.mentions)) {
+        for (const m of p.mentions) {
+          if (m && m !== "all") names.add(String(m));
+        }
+      }
+    }
+    const sorted = Array.from(names).sort();
+    sel.innerHTML = '<option value="">All members</option>' + sorted.map((n) => (
+      '<option value="' + esc(n) + '"' + (state.agentFilter === n ? " selected" : "") + ">" + esc(n) + "</option>"
+    )).join("");
+  }
+
+  function filteredPosts() {
+    const q = state.boardSearch.trim().toLowerCase();
+    const af = state.agentFilter.trim().toLowerCase();
+    return state.posts.filter((p) => {
+      if (state.boardMode === "done" && !isDonePost(p)) return false;
+      if (state.boardMode === "system" && !isSystemPost(p)) return false;
+      if (state.boardMode === "mentions" && (!Array.isArray(p.mentions) || p.mentions.length === 0)) return false;
+      if (af) {
+        const fromLow = String(p.from || "").toLowerCase();
+        const mentions = Array.isArray(p.mentions) ? p.mentions.map((m) => String(m).toLowerCase()) : [];
+        if (fromLow !== af && !mentions.includes(af) && !mentions.includes("all")) return false;
+      }
+      if (q) {
+        const seqStr = "#" + p.seq;
+        const ag = lookupAgent(p.from);
+        const agMeta = ag ? (String(ag.backend || "") + " " + String(ag.model || "")) : "";
+        const hay = (seqStr + " " + String(p.from || "") + " " + agMeta + " " + (Array.isArray(p.mentions) ? p.mentions.join(" ") : "") + " " + String(p.body || "")).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderBoard(forceScrollBottom) {
+    const feed = $("boardFeed");
+    const wasNearBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) < 80;
+    const posts = filteredPosts();
+    $("tabBoardCount").textContent = String(state.posts.length);
+
+    if (!posts.length) {
+      const msg = state.posts.length
+        ? "No board posts match the current filter."
+        : "No posts on board.jsonl yet.";
+      feed.innerHTML = '<div class="empty-state"><p>' + esc(msg) + "</p></div>";
+      return;
+    }
+
+    feed.innerHTML = posts.map((p) => {
+      const done = isDonePost(p);
+      const sys = isSystemPost(p);
+      const fromLow = String(p.from || "").toLowerCase();
+      const lead = fromLow === "orchestrator" || fromLow === "coordinator";
+      const cls = "post-card" + (sys ? " is-system" : done ? " is-done" : lead ? " is-lead" : "");
+      const mentions = Array.isArray(p.mentions) ? p.mentions : [];
+      const mentionChips = mentions.map((m) => {
+        const isAll = String(m).toLowerCase() === "all";
+        if (isAll) {
+          return '<span class="mention-chip mention-all" title="Broadcast to all agents">@all</span>';
+        }
+        return '<button type="button" class="mention-chip" data-filter-agent="' + esc(m) + '" title="Filter by @' + esc(m) + '">@' + esc(m) + "</button>";
+      }).join("");
+      const donePill = done ? '<span class="pill pill-green">[done]</span>' : "";
+      const sysPill = sys ? '<span class="pill pill-amber">[system]</span>' : "";
+      const modelPill = postModelBadgeHtml(p);
+      return (
+        '<article class="' + cls + '" id="post-' + esc(p.seq) + '" data-seq="' + esc(p.seq) + '">' +
+          '<div class="post-head">' +
+            '<button type="button" class="seq-badge" data-copy-seq="' + esc(p.seq) + '" title="Click to copy #' + esc(p.seq) + '">#' + esc(p.seq) + "</button>" +
+            '<button type="button" class="sender-badge ' + senderColorClass(p.from) + '" data-filter-agent="' + esc(p.from || "") + '" title="Filter board by ' + esc(p.from || "") + '">' + esc(p.from || "?") + "</button>" +
+            modelPill +
+            sysPill +
+            donePill +
+            mentionChips +
+            '<span class="post-ts" title="' + esc(p.ts || "") + '">' + esc(shortTime(p.ts)) + "</span>" +
+          "</div>" +
+          '<div class="post-body">' + formatPostBody(p.body) + "</div>" +
+        "</article>"
+      );
+    }).join("");
+
+    if (forceScrollBottom || (state.autoScroll && wasNearBottom)) {
+      feed.scrollTop = feed.scrollHeight;
+    }
+  }
+
+  function renderBoardFooter() {
+    const footer = $("boardFooter");
+    const detail = state.runDetail;
+    if (!detail) {
+      footer.innerHTML = "";
+      return;
+    }
+    const mode = (detail.meta && detail.meta.mode) || "3-tier";
+    const defaultLead = mode === "2-tier" ? "coordinator" : "orchestrator";
+    const defaultSender = mode === "2-tier" ? "coordinator" : "user";
+
+    if (!state.allowSteer) {
+      const cmd = 'swarm post --run ' + detail.id + ' "@' + defaultLead + ' <message>"';
+      footer.innerHTML =
+        '<div class="readonly-hint">' +
+          '<span class="pill pill-slate">Read-Only &middot; 0 tokens</span>' +
+          '<div class="cmd-hint-box">' +
+            '<span class="cmd-hint-text" title="' + esc(cmd) + '">' + esc(cmd) + "</span>" +
+            '<button type="button" class="btn btn-sm" id="btnCopyPostHint">Copy</button>' +
+          "</div>" +
+          '<span style="font-size:11.5px; color:var(--text-faint);">Launch with <code class="inline-code">swarm ui --steer</code> to post inline</span>' +
+        "</div>";
+      const copyBtn = $("btnCopyPostHint");
+      if (copyBtn) copyBtn.addEventListener("click", () => copyText(cmd, "Copied swarm post command"));
+      return;
+    }
+
+    const existingBody = $("steerBody") ? $("steerBody").value : "";
+    const existingSender = ($("steerSender") && state.steerSenderEdited) ? $("steerSender").value : defaultSender;
+    const agents = (detail.meta && detail.meta.agents) ? Object.keys(detail.meta.agents) : [];
+    const chipTargets = Array.from(new Set([defaultLead, ...agents, "all"]));
+
+    footer.innerHTML =
+      '<div class="steer-composer">' +
+        '<div class="steer-top">' +
+          '<label style="font-size:11.5px; color:var(--text-muted); display:inline-flex; align-items:center; gap:5px;">' +
+            'As <input type="text" id="steerSender" value="' + esc(existingSender) + '" style="width:125px; font-family:var(--font-mono);" aria-label="Sender name">' +
+          "</label>" +
+          '<div class="steer-chips" id="steerChips">' +
+            chipTargets.map((t) => (
+              '<button type="button" class="mention-chip' + (t === "all" ? " mention-all" : "") + '" data-insert-mention="@' + esc(t) + '">@' + esc(t) + "</button>"
+            )).join("") +
+          "</div>" +
+          '<span class="steer-status" id="steerStatus" style="margin-left:auto;"></span>' +
+        "</div>" +
+        '<div class="steer-row">' +
+          '<textarea class="steer-textarea" id="steerBody" placeholder="Steer the swarm with @name message... (Ctrl/Cmd+Enter to send)"></textarea>' +
+          '<button type="button" class="btn btn-primary" id="btnSteerSend">Post</button>' +
+        "</div>" +
+      "</div>";
+
+    const bodyEl = $("steerBody");
+    const senderEl = $("steerSender");
+    bodyEl.value = existingBody;
+    senderEl.addEventListener("input", () => { state.steerSenderEdited = true; });
+    bodyEl.addEventListener("keydown", (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+        ev.preventDefault();
+        submitSteerPost();
+      }
+    });
+    $("btnSteerSend").addEventListener("click", submitSteerPost);
+    bindSteerChipClicks();
+  }
+
+  function bindSteerChipClicks() {
+    const chipsWrap = $("steerChips");
+    const bodyEl = $("steerBody");
+    if (!chipsWrap || !bodyEl) return;
+    chipsWrap.querySelectorAll("[data-insert-mention]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tok = btn.getAttribute("data-insert-mention") || "";
+        const val = bodyEl.value;
+        bodyEl.value = (val && !val.endsWith(" ") ? (val + " ") : val) + tok + " ";
+        bodyEl.focus();
+      });
+    });
+  }
+
+  function updateSteerChips() {
+    const chipsWrap = $("steerChips");
+    const detail = state.runDetail;
+    if (!chipsWrap || !detail || !state.allowSteer) return;
+    const mode = (detail.meta && detail.meta.mode) || "3-tier";
+    const defaultLead = mode === "2-tier" ? "coordinator" : "orchestrator";
+    const agents = (detail.meta && detail.meta.agents) ? Object.keys(detail.meta.agents) : [];
+    const chipTargets = Array.from(new Set([defaultLead, ...agents, "all"]));
+    chipsWrap.innerHTML = chipTargets.map((t) => (
+      '<button type="button" class="mention-chip' + (t === "all" ? " mention-all" : "") + '" data-insert-mention="@' + esc(t) + '">@' + esc(t) + "</button>"
+    )).join("");
+    bindSteerChipClicks();
+  }
+
+  async function submitSteerPost() {
+    if (!state.allowSteer || !state.selectedRunId) return;
+    const bodyEl = $("steerBody");
+    const senderEl = $("steerSender");
+    const statusEl = $("steerStatus");
+    const btn = $("btnSteerSend");
+    if (!bodyEl || !btn) return;
+    const body = bodyEl.value.trim();
+    const sender = senderEl ? senderEl.value.trim() : "";
+    if (!body) {
+      showToast("Enter a message before posting");
+      bodyEl.focus();
+      return;
+    }
+    btn.disabled = true;
+    if (statusEl) statusEl.textContent = "Posting...";
+    try {
+      const payload = sender ? { sender, body } : { body };
+      const res = await apiJson("/api/runs/" + encodeURIComponent(state.selectedRunId) + "/post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.entry) {
+        ingestPosts([res.entry], Math.max(state.headSeq, Number(res.entry.seq || 0)));
+        renderRoster();
+        renderAgentFilterOptions();
+        renderBoard(true);
+      }
+      bodyEl.value = "";
+      if (statusEl) statusEl.textContent = "Posted #" + (res.entry ? res.entry.seq : "");
+      showToast("Posted #" + (res.entry ? res.entry.seq : ""));
+    } catch (err) {
+      if (statusEl) statusEl.textContent = err.message || "Post failed";
+      showToast("Post failed: " + (err.message || "error"));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function renderDocsTab() {
+    const detail = state.runDetail;
+    if (!detail) return;
+    const ready = Boolean(detail.report_ready);
+    $("tabReportBadge").style.display = ready ? "inline-flex" : "none";
+    const pill = $("reportReadyPill");
+    if (ready) {
+      pill.className = "pill pill-green";
+      pill.textContent = "Ready";
+    } else {
+      pill.className = "pill pill-amber";
+      pill.textContent = "Pending";
+    }
+
+    const briefText = detail.brief_md || "";
+    const briefEl = $("briefBody");
+    $("btnToggleBriefRaw").textContent = state.briefRaw ? "Rendered" : "Raw";
+    if (!briefText.trim()) {
+      briefEl.innerHTML = '<div class="empty-state"><p>No <code class="inline-code">brief.md</code> for this run (normal for 2-tier coordinator runs).</p></div>';
+    } else if (state.briefRaw) {
+      briefEl.innerHTML = '<pre class="raw-pre mono">' + esc(briefText) + "</pre>";
+    } else {
+      briefEl.innerHTML = renderMarkdownSafe(briefText);
+    }
+
+    const reportText = detail.report_md || "";
+    const reportEl = $("reportBody");
+    $("btnToggleReportRaw").textContent = state.reportRaw ? "Rendered" : "Raw";
+    if (!reportText.trim()) {
+      reportEl.innerHTML = '<div class="empty-state"><p>Waiting for <code class="inline-code">$SWARM_DIR/report.md</code> to land.</p></div>';
+    } else if (state.reportRaw) {
+      reportEl.innerHTML = '<pre class="raw-pre mono">' + esc(reportText) + "</pre>";
+    } else {
+      reportEl.innerHTML = renderMarkdownSafe(reportText);
+    }
+  }
+
+  function getLogCandidates() {
+    const detail = state.runDetail;
+    if (!detail) return [];
+    const set = new Set(detail.logs || []);
+    if (detail.meta && detail.meta.agents) {
+      for (const name of Object.keys(detail.meta.agents)) set.add(name);
+    }
+    return Array.from(set).sort();
+  }
+
+  function renderLogsPills() {
+    const detail = state.runDetail;
+    if (!detail) return;
+    const avail = new Set(detail.logs || []);
+    const candidates = getLogCandidates();
+    $("tabLogsCount").textContent = String((detail.logs || []).length);
+
+    const pillsEl = $("logAgentPills");
+    if (!candidates.length) {
+      pillsEl.innerHTML = '<span style="font-size:12px; color:var(--text-muted);">No workers or logs found.</span>';
+      return;
+    }
+    if (!state.selectedLogAgent || !candidates.includes(state.selectedLogAgent)) {
+      state.selectedLogAgent = (detail.logs && detail.logs[0]) || candidates[0];
+    }
+    pillsEl.innerHTML = candidates.map((name) => {
+      const active = name === state.selectedLogAgent ? " active" : "";
+      const hasFile = avail.has(name);
+      return '<button type="button" class="filter-pill' + active + '" data-log-agent="' + esc(name) + '">' +
+        esc(name) + (hasFile ? "" : " (empty)") + "</button>";
+    }).join("");
+  }
+
+  function renderLogContent() {
+    const viewer = $("logViewer");
+    const metaBar = $("logMetaBar");
+    const payload = state.logPayload;
+    if (!payload) {
+      metaBar.textContent = state.selectedLogAgent
+        ? ("logs/" + state.selectedLogAgent + ".log — no log file written yet")
+        : "Select a worker to inspect logs.";
+      viewer.textContent = "";
+      return;
+    }
+    const lines = String(payload.text || "").split("\n");
+    const flt = state.logFilter.trim().toLowerCase();
+    const shown = flt ? lines.filter((ln) => ln.toLowerCase().includes(flt)) : lines;
+    const truncNote = payload.truncated ? " (truncated tail)" : "";
+    metaBar.textContent =
+      "logs/" + payload.agent + ".log · " + shown.length + " shown / " + payload.total_lines + " total lines" + truncNote;
+
+    viewer.innerHTML = shown.map((ln) => {
+      if (ln.startsWith("=== turn ")) return '<span class="log-sep">' + esc(ln) + "</span>";
+      if (ln.startsWith("--- stderr ---")) return '<span class="log-stderr">' + esc(ln) + "</span>";
+      return esc(ln);
+    }).join("\n");
+  }
+
+  async function loadSelectedLog() {
+    const detail = state.runDetail;
+    if (!detail || !state.selectedLogAgent) {
+      state.logPayload = null;
+      renderLogContent();
+      return;
+    }
+    const avail = new Set(detail.logs || []);
+    if (!avail.has(state.selectedLogAgent)) {
+      state.logPayload = null;
+      renderLogContent();
+      return;
+    }
+    try {
+      const url = "/api/runs/" + encodeURIComponent(state.selectedRunId) +
+        "/logs/" + encodeURIComponent(state.selectedLogAgent) +
+        "?tail=" + encodeURIComponent(String(state.logTail));
+      state.logPayload = await apiJson(url);
+      renderLogContent();
+    } catch (err) {
+      state.logPayload = null;
+      $("logMetaBar").textContent = "logs/" + state.selectedLogAgent + ".log — " + (err.message || "unavailable");
+      $("logViewer").textContent = "";
+    }
+  }
+
+  function artifactExt(rel) {
+    const idx = rel.lastIndexOf(".");
+    return idx >= 0 ? rel.slice(idx + 1).toLowerCase() : "";
+  }
+
+  function renderArtifactsList() {
+    const detail = state.runDetail;
+    const artifacts = (detail && Array.isArray(detail.artifacts)) ? detail.artifacts : [];
+    $("tabArtifactsCount").textContent = String(artifacts.length);
+    const q = state.artifactsSearch.trim().toLowerCase();
+    const filtered = artifacts.filter((p) => !q || p.toLowerCase().includes(q));
+    const listEl = $("artifactsList");
+
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="empty-state" style="padding:18px 10px;"><p>' +
+        (artifacts.length ? "No artifacts match filter." : "No files under $SWARM_DIR/artifacts/.") + "</p></div>";
+      if (!artifacts.length) {
+        state.selectedArtifact = "";
+        $("artifactPreviewHead").innerHTML = '<span class="mono" style="font-size:12px; color:var(--text-muted);">No artifacts yet</span>';
+        $("artifactPreviewBody").innerHTML = '<div class="empty-state"><p>Bulky worker outputs saved in <code class="inline-code">$SWARM_DIR/artifacts/</code> appear here.</p></div>';
+      }
+      return;
+    }
+
+    if (state.selectedArtifact && !artifacts.includes(state.selectedArtifact)) {
+      state.selectedArtifact = "";
+    }
+
+    listEl.innerHTML = filtered.map((rel) => {
+      const sel = rel === state.selectedArtifact ? " selected" : "";
+      const ext = artifactExt(rel) || "file";
+      return (
+        '<button type="button" class="artifact-item' + sel + '" data-artifact-path="' + esc(rel) + '" title="' + esc(rel) + '">' +
+          '<span class="artifact-item-name">' + esc(rel) + "</span>" +
+          '<span class="pill pill-mono pill-slate" style="font-size:10px;">' + esc(ext.toUpperCase()) + "</span>" +
+        "</button>"
+      );
+    }).join("");
+  }
+
+  async function previewArtifact(relpath) {
+    if (!state.selectedRunId || !relpath) return;
+    state.selectedArtifact = relpath;
+    renderArtifactsList();
+
+    const url = "/api/runs/" + encodeURIComponent(state.selectedRunId) + "/artifact/" + encodePathSegments(relpath);
+    const ext = artifactExt(relpath);
+    const fname = relpath.split("/").pop() || "artifact";
+
+    const headEl = $("artifactPreviewHead");
+    const bodyEl = $("artifactPreviewBody");
+    headEl.innerHTML =
+      '<span class="mono" style="font-size:12px; font-weight:600; overflow:hidden; text-overflow:ellipsis;">' + esc(relpath) + "</span>" +
+      '<div style="display:flex; gap:6px; align-items:center;">' +
+        '<a class="btn btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open Raw</a>' +
+        '<a class="btn btn-sm btn-primary" href="' + esc(url) + '" download="' + esc(fname) + '">Download</a>' +
+      "</div>";
+
+    const imgExts = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"]);
+    if (imgExts.has(ext)) {
+      bodyEl.innerHTML = '<div class="artifact-img-wrap"><img src="' + esc(url) + '" alt="' + esc(relpath) + '"></div>';
+      return;
+    }
+
+    const textExts = new Set(["json", "jsonl", "txt", "md", "log", "csv", "tsv", "patch", "diff", "py", "js", "ts", "sh", "yaml", "yml", "toml", "xml", "html", "htm", "css"]);
+    if (!textExts.has(ext)) {
+      bodyEl.innerHTML =
+        '<div class="empty-state">' +
+          "<p>Binary artifact (<code class=\"inline-code\">" + esc(relpath) + "</code>). Use Download to inspect locally.</p>" +
+        "</div>";
+      return;
+    }
+
+    bodyEl.innerHTML = '<div class="empty-state"><p>Loading preview...</p></div>';
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const raw = await resp.text();
+      if (state.selectedArtifact !== relpath) return;
+      const limit = 250000;
+      const clipped = raw.length > limit;
+      const sample = clipped ? raw.slice(0, limit) : raw;
+
+      if (ext === "md") {
+        bodyEl.innerHTML = renderMarkdownSafe(sample) +
+          (clipped ? '<p style="color:var(--amber); font-size:12px;">Preview truncated at 250 KB; download for full file.</p>' : "");
+        return;
+      }
+      if (ext === "json" && !clipped) {
+        try {
+          const pretty = JSON.stringify(JSON.parse(sample), null, 2);
+          bodyEl.innerHTML = '<pre class="post-code"><code>' + esc(pretty) + "</code></pre>";
+          return;
+        } catch (_) {}
+      }
+      bodyEl.innerHTML = '<pre class="post-code"><code>' + esc(sample) + "</code></pre>" +
+        (clipped ? '<p style="color:var(--amber); font-size:12px;">Preview truncated at 250 KB; download for full file.</p>' : "");
+    } catch (err) {
+      bodyEl.innerHTML = '<div class="empty-state"><p>Unable to load preview: ' + esc(err.message || "error") + "</p></div>";
+    }
+  }
+
+  function renderTabBarMeta() {
+    const detail = state.runDetail;
+    const el = $("tabBarMeta");
+    if (!detail) {
+      el.innerHTML = "";
+      return;
+    }
+    const meta = detail.meta || {};
+    const repo = meta.repo_root ? '<span class="mono" style="overflow:hidden; text-overflow:ellipsis; max-width:260px; white-space:nowrap;" title="' + esc(meta.repo_root) + '">' + esc(meta.repo_root.split("/").pop() || meta.repo_root) + "</span>" : "";
+    el.innerHTML = repo;
+  }
+
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+    });
+    document.querySelectorAll(".tab-pane").forEach((pane) => {
+      pane.classList.toggle("active", pane.id === ("pane-" + tabName));
+    });
+    if (tabName === "logs") {
+      renderLogsPills();
+      loadSelectedLog();
+    } else if (tabName === "artifacts") {
+      renderArtifactsList();
+      if (!state.selectedArtifact && state.runDetail && state.runDetail.artifacts && state.runDetail.artifacts.length) {
+        previewArtifact(state.runDetail.artifacts[0]);
+      }
+    }
+  }
+
+  function jumpToSeq(seqNum) {
+    const seq = Number(seqNum);
+    if (!Number.isFinite(seq) || seq <= 0) return;
+    if (!state.postsBySeq.has(seq)) {
+      showToast("Post #" + seq + " not found on this board");
+      return;
+    }
+    if (state.activeTab !== "board") switchTab("board");
+
+    let card = document.getElementById("post-" + seq);
+    if (!card) {
+      state.boardMode = "all";
+      state.agentFilter = "";
+      state.boardSearch = "";
+      $("boardSearch").value = "";
+      document.querySelectorAll("#boardModePills .filter-pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-mode") === "all");
+      });
+      renderRoster();
+      renderAgentFilterOptions();
+      renderBoard(false);
+      card = document.getElementById("post-" + seq);
+    }
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.classList.remove("post-flash");
+    void card.offsetWidth;
+    card.classList.add("post-flash");
+    setTimeout(() => card.classList.remove("post-flash"), 1600);
+  }
+
+  function ingestPosts(newPosts, head) {
+    let added = 0;
+    for (const p of (newPosts || [])) {
+      const s = Number(p.seq);
+      if (!state.postsBySeq.has(s)) {
+        state.postsBySeq.set(s, p);
+        state.posts.push(p);
+        added += 1;
+      }
+    }
+    if (added > 0) {
+      state.posts.sort((a, b) => Number(a.seq) - Number(b.seq));
+    }
+    if (typeof head === "number" && head > state.headSeq) {
+      state.headSeq = head;
+    } else if (state.posts.length) {
+      state.headSeq = Math.max(state.headSeq, Number(state.posts[state.posts.length - 1].seq));
+    }
+    return added;
+  }
+
+  function stopPolling() {
+    if (state.pollTimer) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+    }
+    if (state.emptyPollTimer) {
+      clearInterval(state.emptyPollTimer);
+      state.emptyPollTimer = null;
+    }
+  }
+
+  function schedulePolling() {
+    stopPolling();
+    if (!state.runDetail) {
+      state.emptyPollTimer = setInterval(async () => {
+        try {
+          await loadRuns(false);
+        } catch (_) {}
+      }, 3000);
+      updatePollBadge();
+      return;
+    }
+    if (!state.runDetail.active) {
+      updatePollBadge();
+      return;
+    }
+    state.pollTick = 0;
+    state.pollTimer = setInterval(async () => {
+      await pollActiveRun();
+    }, 1000);
+    updatePollBadge();
+  }
+
+  async function pollActiveRun() {
+    const runId = state.selectedRunId;
+    if (!runId) return;
+    state.pollTick += 1;
+    try {
+      const boardData = await apiJson(
+        "/api/runs/" + encodeURIComponent(runId) + "/board?since=" + encodeURIComponent(String(state.headSeq))
+      );
+      if (state.selectedRunId !== runId) return;
+      const added = ingestPosts(boardData.posts || [], boardData.head);
+      const transitionedInactive = Boolean(state.runDetail && state.runDetail.active && !boardData.active);
+
+      if (added > 0) {
+        renderAgentFilterOptions();
+        renderBoard(false);
+      }
+
+      if (transitionedInactive || added > 0 || (state.pollTick % 2 === 0)) {
+        await refreshRunDetail(runId);
+      }
+      if (transitionedInactive || (state.pollTick % 5 === 0)) {
+        await refreshRunsOnly();
+      }
+      if (state.activeTab === "logs" && state.selectedLogAgent && (state.pollTick % 2 === 0)) {
+        await loadSelectedLog();
+      }
+      if (transitionedInactive || !boardData.active) {
+        const drain = await apiJson(
+          "/api/runs/" + encodeURIComponent(runId) + "/board?since=" + encodeURIComponent(String(state.headSeq))
+        ).catch(() => null);
+        if (drain && state.selectedRunId === runId && ingestPosts(drain.posts || [], drain.head) > 0) {
+          renderAgentFilterOptions();
+          renderBoard(false);
+        }
+        stopPolling();
+        updatePollBadge();
+      }
+    } catch (_) {
+      // Keep polling resilient across transient reload/lock moments
+    }
+  }
+
+  async function refreshRunsOnly() {
+    const data = await apiJson("/api/runs");
+    state.stateRoot = data.state_root || "";
+    state.allowSteer = Boolean(data.allow_steer);
+    state.runs = Array.isArray(data.runs) ? data.runs : [];
+    renderRunsSidebar();
+  }
+
+  async function refreshRunDetail(runId) {
+    const detail = await apiJson("/api/runs/" + encodeURIComponent(runId));
+    if (state.selectedRunId !== runId) return;
+    const prevActive = state.runDetail ? state.runDetail.active : null;
+    const prevModelSig = agentsModelSignature(state.runDetail);
+    state.runDetail = detail;
+    renderTopBar();
+    renderRoster();
+    if (agentsModelSignature(detail) !== prevModelSig) {
+      renderBoard(false);
+    }
+    renderTabBarMeta();
+    renderDocsTab();
+    renderLogsPills();
+    renderArtifactsList();
+    updateSteerChips();
+    if (prevActive !== detail.active) {
+      schedulePolling();
+    }
+  }
+
+  async function selectRun(runId) {
+    stopPolling();
+    state.selectedRunId = runId;
+    state.runDetail = null;
+    state.posts = [];
+    state.postsBySeq = new Map();
+    state.headSeq = 0;
+    state.agentFilter = "";
+    state.boardMode = "all";
+    state.boardSearch = "";
+    state.selectedLogAgent = "";
+    state.logPayload = null;
+    state.selectedArtifact = "";
+    state.steerSenderEdited = false;
+
+    $("boardSearch").value = "";
+    document.querySelectorAll("#boardModePills .filter-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-mode") === "all");
+    });
+
+    renderRunsSidebar();
+    $("sidebar").classList.remove("open");
+
+    if (!runId) {
+      $("emptyWorkspace").style.display = "flex";
+      $("runContent").style.display = "none";
+      renderTopBar();
+      schedulePolling();
+      return;
+    }
+
+    $("emptyWorkspace").style.display = "none";
+    $("runContent").style.display = "flex";
+
+    try {
+      const [detail, boardData] = await Promise.all([
+        apiJson("/api/runs/" + encodeURIComponent(runId)),
+        apiJson("/api/runs/" + encodeURIComponent(runId) + "/board?since=0"),
+      ]);
+      if (state.selectedRunId !== runId) return;
+      state.runDetail = detail;
+      ingestPosts(boardData.posts || [], boardData.head);
+      renderTopBar();
+      renderRoster();
+      renderAgentFilterOptions();
+      renderTabBarMeta();
+      renderBoard(true);
+      renderBoardFooter();
+      renderDocsTab();
+      renderLogsPills();
+      renderArtifactsList();
+      if (state.activeTab === "logs") {
+        await loadSelectedLog();
+      } else if (state.activeTab === "artifacts" && detail.artifacts && detail.artifacts.length) {
+        await previewArtifact(detail.artifacts[0]);
+      }
+      schedulePolling();
+    } catch (err) {
+      showToast("Failed to load run: " + (err.message || "error"));
+    }
+  }
+
+  async function loadRuns(preferInitial) {
+    const data = await apiJson("/api/runs");
+    state.stateRoot = data.state_root || "";
+    state.allowSteer = Boolean(data.allow_steer);
+    state.runs = Array.isArray(data.runs) ? data.runs : [];
+    renderRunsSidebar();
+
+    if (!state.runs.length) {
+      await selectRun("");
+      return;
+    }
+
+    const exists = state.runs.some((r) => r.id === state.selectedRunId);
+    if (!state.selectedRunId || !exists) {
+      const initId = (preferInitial && data.initial_run_id && state.runs.some((r) => r.id === data.initial_run_id))
+        ? data.initial_run_id
+        : state.runs[0].id;
+      await selectRun(initId);
+    } else {
+      await refreshRunDetail(state.selectedRunId);
+      const boardData = await apiJson(
+        "/api/runs/" + encodeURIComponent(state.selectedRunId) + "/board?since=" + encodeURIComponent(String(state.headSeq))
+      );
+      if (ingestPosts(boardData.posts || [], boardData.head) > 0) {
+        renderAgentFilterOptions();
+        renderBoard(false);
+      }
+      if (state.activeTab === "logs") await loadSelectedLog();
+    }
+  }
+
+  function bindEvents() {
+    $("btnTheme").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    $("btnSidebarToggle").addEventListener("click", () => {
+      $("sidebar").classList.toggle("open");
+    });
+
+    $("btnRefresh").addEventListener("click", async () => {
+      await loadRuns(false);
+      showToast("Refreshed");
+    });
+
+    $("btnRefreshRuns").addEventListener("click", async () => {
+      await refreshRunsOnly();
+      showToast("Run list synced");
+    });
+
+    $("runsSearch").addEventListener("input", (ev) => {
+      state.runsSearch = ev.target.value;
+      renderRunsSidebar();
+    });
+
+    $("runsList").addEventListener("click", (ev) => {
+      const item = ev.target.closest("[data-run-id]");
+      if (!item) return;
+      const runId = item.getAttribute("data-run-id");
+      if (runId && runId !== state.selectedRunId) {
+        selectRun(runId);
+      }
+    });
+
+    $("emptyWorkspace").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-copy-text]");
+      if (!btn) return;
+      copyText(btn.getAttribute("data-copy-text") || "", "Copied command");
+    });
+
+    $("rosterGrid").addEventListener("click", (ev) => {
+      const logBtn = ev.target.closest("[data-open-log]");
+      if (logBtn) {
+        ev.stopPropagation();
+        const agent = logBtn.getAttribute("data-open-log") || "";
+        state.selectedLogAgent = agent;
+        switchTab("logs");
+        return;
+      }
+      const card = ev.target.closest("[data-agent-card]");
+      if (!card) return;
+      const agent = card.getAttribute("data-agent-card") || "";
+      state.agentFilter = (state.agentFilter === agent) ? "" : agent;
+      if (state.activeTab !== "board") switchTab("board");
+      renderRoster();
+      renderAgentFilterOptions();
+      renderBoard(false);
+    });
+
+    $("btnClearAgentFilter").addEventListener("click", () => {
+      state.agentFilter = "";
+      renderRoster();
+      renderAgentFilterOptions();
+      renderBoard(false);
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab") || "board"));
+    });
+
+    $("boardModePills").addEventListener("click", (ev) => {
+      const pill = ev.target.closest("[data-mode]");
+      if (!pill) return;
+      state.boardMode = pill.getAttribute("data-mode") || "all";
+      document.querySelectorAll("#boardModePills .filter-pill").forEach((b) => {
+        b.classList.toggle("active", b === pill);
+      });
+      renderBoard(false);
+    });
+
+    $("agentFilterSelect").addEventListener("change", (ev) => {
+      state.agentFilter = ev.target.value;
+      renderRoster();
+      renderBoard(false);
+    });
+
+    $("boardSearch").addEventListener("input", (ev) => {
+      state.boardSearch = ev.target.value;
+      renderBoard(false);
+    });
+
+    $("chkAutoScroll").addEventListener("change", (ev) => {
+      state.autoScroll = Boolean(ev.target.checked);
+    });
+
+    $("btnJumpLatest").addEventListener("click", () => {
+      const feed = $("boardFeed");
+      feed.scrollTop = feed.scrollHeight;
+    });
+
+    $("workspace").addEventListener("click", (ev) => {
+      const seqRef = ev.target.closest("[data-jump-seq]");
+      if (seqRef) {
+        jumpToSeq(seqRef.getAttribute("data-jump-seq"));
+        return;
+      }
+      const copySeq = ev.target.closest("[data-copy-seq]");
+      if (copySeq) {
+        const s = copySeq.getAttribute("data-copy-seq");
+        copyText("#" + s, "Copied #" + s);
+        return;
+      }
+      const filterAgent = ev.target.closest("[data-filter-agent]");
+      if (filterAgent) {
+        const target = filterAgent.getAttribute("data-filter-agent") || "";
+        state.agentFilter = (state.agentFilter === target) ? "" : target;
+        renderRoster();
+        renderAgentFilterOptions();
+        renderBoard(false);
+      }
+    });
+
+    $("btnToggleBriefRaw").addEventListener("click", () => {
+      state.briefRaw = !state.briefRaw;
+      renderDocsTab();
+    });
+    $("btnCopyBrief").addEventListener("click", () => {
+      copyText((state.runDetail && state.runDetail.brief_md) || "", "Copied brief.md");
+    });
+    $("btnToggleReportRaw").addEventListener("click", () => {
+      state.reportRaw = !state.reportRaw;
+      renderDocsTab();
+    });
+    $("btnCopyReport").addEventListener("click", () => {
+      copyText((state.runDetail && state.runDetail.report_md) || "", "Copied report.md");
+    });
+
+    $("logAgentPills").addEventListener("click", (ev) => {
+      const pill = ev.target.closest("[data-log-agent]");
+      if (!pill) return;
+      state.selectedLogAgent = pill.getAttribute("data-log-agent") || "";
+      renderLogsPills();
+      loadSelectedLog();
+    });
+    $("logTailSelect").addEventListener("change", (ev) => {
+      state.logTail = Number(ev.target.value) || 200;
+      loadSelectedLog();
+    });
+    $("logFilterInput").addEventListener("input", (ev) => {
+      state.logFilter = ev.target.value;
+      renderLogContent();
+    });
+    $("btnRefreshLog").addEventListener("click", () => loadSelectedLog());
+    $("btnCopyLog").addEventListener("click", () => {
+      copyText((state.logPayload && state.logPayload.text) || "", "Copied worker log");
+    });
+
+    $("artifactsSearch").addEventListener("input", (ev) => {
+      state.artifactsSearch = ev.target.value;
+      renderArtifactsList();
+    });
+    $("artifactsList").addEventListener("click", (ev) => {
+      const item = ev.target.closest("[data-artifact-path]");
+      if (!item) return;
+      const rel = item.getAttribute("data-artifact-path") || "";
+      previewArtifact(rel);
+    });
+  }
+
+  initTheme();
+  bindEvents();
+  loadRuns(true).catch((err) => {
+    showToast("Failed to load runs: " + (err.message || "error"));
+  });
+})();
+</script>
+</body>
+</html>
