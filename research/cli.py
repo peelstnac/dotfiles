@@ -467,6 +467,20 @@ def _cmd_ui(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_pdf(args: argparse.Namespace) -> int:
+    # Lazy import so normal `lab` commands remain instant and standalone.
+    from research.pdf_watch import serve_pdf
+
+    serve_pdf(
+        Path(args.file),
+        host=args.host,
+        port=args.port,
+        open_browser=not args.no_open,
+        rex_forward=args.rex,
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     root_parent = argparse.ArgumentParser(add_help=False)
     root_parent.add_argument(
@@ -713,6 +727,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_ui.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765).")
     p_ui.add_argument("--no-open", dest="no_open", action="store_true", help="Do not open a web browser automatically.")
     p_ui.set_defaults(func=_cmd_ui)
+
+    # lab pdf
+    p_pdf = subparsers.add_parser(
+        "pdf",
+        help="Watch a single PDF file with LaTeX-safe live reload (standalone, no lab init required).",
+    )
+    p_pdf.add_argument("file", help="Path to the PDF file to watch (need not exist yet).")
+    p_pdf.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1).")
+    p_pdf.add_argument("--port", type=int, default=8777, help="Bind port (default: 8777).")
+    p_pdf.add_argument("--no-open", dest="no_open", action="store_true", help="Do not open a web browser automatically.")
+    p_pdf.add_argument("--rex", action="store_true", help="Force 'rex forward open <port>' (auto-detected inside Rex unless --no-open).")
+    p_pdf.set_defaults(func=_cmd_pdf)
 
     return parser
 

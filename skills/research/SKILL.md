@@ -36,6 +36,7 @@ lab new "<baseline>" --status legacy --legacy-source "<path-or-url>" --metric ac
 
 ```sh
 lab init [--dir PATH]
+lab env [show [--json] | set <cap> ...]
 lab brief [--thread T]
 lab new "<title>" [--thread T] [--parent ID] [--status idea|planned|running|done|failed|legacy] \
         [--tier probe|ablation|claim] [--decision-rule "..."] [--cost "..."] \
@@ -51,6 +52,7 @@ lab table [--thread T] [--status S] [--rows R] [--cols C] [--val metric:mean_std
 lab sql "<SQL>"
 lab review-context <id>
 lab ui [--port 8765]
+lab pdf <paper.pdf> [--host 127.0.0.1] [--port 8777] [--no-open] [--rex]
 ```
 
 - Link follow-ups with `--parent ID` so `lab ls --by tree` and `lab review-context` preserve lineage; pass `--capture-patch` when logging from a dirty tree, `--host` for remote SSH launches, and `--supersede MATCH` on `lab decide` to retire an older convention cleanly.
@@ -66,3 +68,4 @@ lab ui [--port 8765]
   - `curves.jsonl` — interactive multi-series charts with EMA smoothing and multi-run overlays
   - `samples.jsonl` — searchable qualitative side-by-side diff inspector (`input`, `baseline`, `output`, `ref`, `score`, `tags`)
   - `artifacts/*` (+ optional `artifacts/grid.json`) — responsive media grid, before/after image slider, and `.svg`/`.png`/`.vl.json` figure gallery
+- **Live PDF preview for LaTeX papers:** When editing a LaTeX paper (especially on a remote server), offer or start `lab pdf <paper.pdf>` (works standalone without `lab init`; validates `%PDF-...%%EOF` so mid-compile `pdflatex`/`latexmk` writes never flash a broken PDF). Inside a Rex session it automatically runs `rex forward open 8777` unless `--no-open` is passed (`--rex` forces it explicitly; or pass `--no-open` and forward via `rex forward open 8777` / `ssh -L 8777:localhost:8777 <host>`).

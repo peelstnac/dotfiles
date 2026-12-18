@@ -1,0 +1,11 @@
+{
+  "repos": [
+    {
+      "name": "ccfa-skills",
+      "url": "https://github.com/mikubaka88/CCFA-Skills.git",
+      "homepage": "https://github.com/mikubaka88/CCFA-Skills",
+      "description": "CCF-A academic paper research, experiment, review, and writing skill family (specialist skills + ccf-common/ccf-humanization preflights).",
+      "notes": "Install every skill directory containing SKILL.md alongside its sibling directories so relative ../ccf-common references resolve cleanly."
+    }
+  ]
+}

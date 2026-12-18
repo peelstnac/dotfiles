@@ -1380,9 +1380,9 @@ tr.hidden-row { display: none; }
     <div class="toc-group">
       <div class="toc-heading">Complete Reference</div>
       <ul class="toc-list">
-        <li><a class="toc-link" href="#lab-reference">lab CLI Cheatsheet (13)</a></li>
+        <li><a class="toc-link" href="#lab-reference">lab CLI Cheatsheet (14)</a></li>
         <li><a class="toc-link" href="#architecture">On-Disk Architecture</a></li>
-        <li><a class="toc-link" href="#skills">Cross-Agent Skills (6)</a></li>
+        <li><a class="toc-link" href="#skills">Skills &amp; Global Config</a></li>
         <li><a class="toc-link" href="./primitives.html">Design Deep Dive →</a></li>
       </ul>
     </div>
@@ -1465,7 +1465,7 @@ tr.hidden-row { display: none; }
         <a class="jump-card" href="#quickstart">
           <span class="jump-num">01 · 2 MIN</span>
           <span class="jump-title">Quickstart Install</span>
-          <span class="jump-sub">host-setup + 15 symlinks</span>
+          <span class="jump-sub">GitHub 1-prompt + skills</span>
         </a>
         <a class="jump-card" href="#tutorial">
           <span class="jump-num">02 · 5 STEPS</span>
@@ -1494,27 +1494,28 @@ tr.hidden-row { display: none; }
     <section class="doc-section" id="quickstart">
       <div class="section-kicker">Quickstart (2 Minutes)</div>
       <h2>Onboard Any Host in 1 Prompt, Install Locally, or Activate in Any Repo</h2>
-      <p class="muted">Use the unified <code>host-setup</code> skill to onboard any brand-new local machine or remote <code>ssh &lt;host&gt;</code> end-to-end across all three layers (Rex, <code>lab</code>, and <code>swarm</code>), or run the portable symlink installer directly. Every link is idempotent with timestamped <code>.bak.&lt;ts&gt;</code> backups — zero host-specific cluster state is ever committed into this repo.</p>
+      <p class="muted">Link <a href="https://github.com/peelstnac/dotfiles" target="_blank" rel="noopener noreferrer"><code>https://github.com/peelstnac/dotfiles</code></a> to any coding agent — it reads <code>AGENTS.md</code> and follows <code>skills/host-setup/SKILL.md</code> to onboard any brand-new local machine or remote <code>ssh &lt;host&gt;</code> end-to-end across all three layers (Rex, <code>lab</code>, and <code>swarm</code>) plus external skills from <code>skills/external.json</code> — or run the portable symlink installer directly. Every link is idempotent with timestamped <code>.bak.&lt;ts&gt;</code> backups, and zero host-specific cluster state is ever committed into this repo.</p>
 
-      <h3>1. Onboard any new local machine or remote <code>ssh &lt;host&gt;</code> in 1 prompt (copy-paste to any coding agent)</h3>
+      <h3 id="github-onboarding">1. Link this GitHub repo to any agent (1-prompt onboarding)</h3>
       <div class="prompt-card" style="border-top:3px solid var(--accent);margin-bottom:10px;">
         <div class="prompt-head">
           <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="badge badge-accent mono">host-setup</span>
-            <span>Unified 1-shot onboarding (Rex + <code>lab</code> + <code>swarm</code> + all 6 skills + <code>env.json</code>)</span>
+            <span class="badge badge-accent mono">AGENTS.md + host-setup</span>
+            <span>1-Prompt GitHub Onboarding (Rex + <code>lab</code> + <code>swarm</code> + bundled &amp; external skills + global note)</span>
           </span>
-          <button class="btn-copy-light" data-copy="Use the host-setup skill to onboard ssh <your-host> with Rex, the lab research CLI, the swarm multi-backend CLI, all 6 cross-agent skills, and host environment bindings. Discover everything you can read-only first and ask me concisely only for missing details.">Copy Prompt</button>
+          <button class="btn-copy-light" data-copy="Set up this machine from https://github.com/peelstnac/dotfiles following AGENTS.md and skills/host-setup/SKILL.md. Discover everything you can read-only first, then ask me concisely only for missing details before making changes.">Copy Prompt</button>
         </div>
-        <pre class="prompt-body">Use the host-setup skill to onboard ssh &lt;your-host&gt; with Rex, the lab research CLI, the swarm multi-backend CLI, all 6 cross-agent skills, and host environment bindings. Discover everything you can read-only first and ask me concisely only for missing details.</pre>
+        <pre class="prompt-body">Set up this machine from https://github.com/peelstnac/dotfiles following AGENTS.md and skills/host-setup/SKILL.md. Discover everything you can read-only first, then ask me concisely only for missing details before making changes.</pre>
       </div>
-      <p class="small muted" style="margin:0 0 10px;">Replace <code>ssh &lt;your-host&gt;</code> with <code>this local machine</code> to onboard the machine you are already on.</p>
+      <p class="small muted" style="margin:0 0 10px;">Replace <code>this machine</code> with <code>ssh &lt;your-host&gt;</code> to onboard a remote host. If <code>host-setup</code> is already installed locally, you can also invoke it directly (see <a href="#skills">Skills &amp; Global Config</a>).</p>
 
       <div class="callout" style="margin:0 0 16px;">
-        <strong>What <code>host-setup</code> automates:</strong>
-        (1) <strong>probes read-only first</strong> (OS/arch, Python 3.9+ stdlib &amp; Git, NFS <code>$HOME</code> &amp; scratch mounts, init/linger, installed Rex/<code>lab</code>/<code>swarm</code> &amp; available <code>swarm</code> CLI backends <code>cursor</code>/<code>claude</code>/<code>codex</code>/<code>agy</code>, existing skills/docs &amp; compute/telemetry tools);
-        (2) <strong>asks concisely only for missing knowledge</strong> (which of the 3 layers to enable — default all three — NFS <code>ConditionHost=</code>, unmapped cluster skill &amp; <code>cost_gate</code>, off-NFS <code>--output-dir</code>, optional <code>lab init</code>);
-        (3) <strong>deploys rootlessly</strong> (<code>./scripts/install-local.sh</code> locally [15 symlinks], or <code>COPYFILE_DISABLE=1 tar --no-xattrs | ssh &lt;host&gt;</code> deploying <code>research/</code>, <code>swarm/</code> &amp; all 6 skills into <code>~/.local/share/research-lab/</code> remotely — zero <code>pip install</code>);
-        (4) <strong>finishes all enabled layers</strong> via <code>rex-autorestart</code> &amp; <code>research-init</code> and verifies <code>lab --help</code>, <code>lab env show</code>, <code>swarm --help</code>, all 12 skill symlinks, and <code>rex config check</code>.
+        <strong>What 1-prompt onboarding automates:</strong>
+        (1) <strong>probes read-only first</strong> (OS/arch, Python 3.9+ stdlib &amp; Git, NFS <code>$HOME</code> &amp; scratch mounts, init/linger, installed Rex/<code>lab</code>/<code>swarm</code> &amp; available <code>swarm</code> CLI backends <code>cursor</code>/<code>claude</code>/<code>codex</code>/<code>agy</code>, existing skills/docs &amp; compute/storage/telemetry tools);
+        (2) <strong>asks concisely in one batch only for missing knowledge</strong> (which layers &amp; external skills from <code>skills/external.json</code> to enable — default all — clone path if ambiguous, whether to append the brief global research note, NFS <code>ConditionHost=</code>, unmapped cluster skills &amp; <code>cost_gate</code>, off-NFS <code>--output-dir</code>, optional <code>lab init</code>);
+        (3) <strong>deploys rootlessly</strong> (clones locally to <code>${XDG_DATA_HOME:-~/.local/share}/dotfiles</code> or <code>~/dotfiles</code> if needed and runs <code>./scripts/install-local.sh</code> [15 local symlinks + external skill repos from <code>skills/external.json</code> including <code>CCFA-Skills</code>, or <code>--skip-external</code> offline], or streams <code>research/</code>, <code>swarm/</code> &amp; all 6 bundled skills over <code>COPYFILE_DISABLE=1 tar --no-xattrs | ssh &lt;host&gt;</code> into <code>~/.local/share/research-lab/</code> — zero <code>pip install</code>);
+        (4) <strong>adds a brief global agent note (optional, non-destructive)</strong> to whichever global instructions file your coding agent CLI uses (e.g., global <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>, Cursor rules) without overwriting existing content;
+        (5) <strong>finishes all enabled layers &amp; verifies</strong> via <code>rex-autorestart</code> &amp; <code>research-init</code> and checks <code>lab --help</code>, <code>lab env show</code>, <code>swarm --help</code>, <code>swarm config show</code>, bundled + external skill symlinks, and <code>rex config check</code>.
       </div>
 
       <p class="small muted" style="margin:0 0 8px;"><strong>Setting up an individual layer only?</strong> Invoke either specialized setup skill directly (or jump to <a href="#swarm">Swarm Guide</a> for <code>swarm</code> / <code>swarm-coord</code>):</p>
@@ -1535,17 +1536,20 @@ tr.hidden-row { display: none; }
         </div>
       </div>
 
-      <h3>2. Install locally on macOS or Linux (15 symlinks)</h3>
+      <h3 id="local-install">2. Install locally on macOS or Linux (15 local symlinks + external skills)</h3>
       <div class="code-block">
         <div class="code-head">
           <span class="code-dots">scripts/install-local.sh</span>
           <button class="copy-btn" data-copy="./scripts/install-local.sh --dry-run&#10;./scripts/install-local.sh">Copy</button>
         </div>
-<pre><span class="t-dim"># Preview all 15 symlinks without touching disk</span>
+<pre><span class="t-dim"># Preview all 15 local symlinks &amp; external skill syncs without touching disk or network</span>
 <span class="t-cmd">./scripts/install-local.sh</span> <span class="t-flag">--dry-run</span>
 
-<span class="t-dim"># Link Rex config, ~/.local/bin/{lab,swarm}, and all 6 skills into ~/.agents/skills &amp; ~/.claude/skills (15 symlinks)</span>
-<span class="t-cmd">./scripts/install-local.sh</span></pre>
+<span class="t-dim"># Install 15 local symlinks + sync external repos in skills/external.json (CCFA-Skills) into ~/.agents/skills &amp; ~/.claude/skills</span>
+<span class="t-cmd">./scripts/install-local.sh</span>
+
+<span class="t-dim"># Air-gapped / offline hosts: install the 15 local symlinks only (skip skills/external.json sync)</span>
+<span class="t-cmd">./scripts/install-local.sh</span> <span class="t-flag">--skip-external</span></pre>
       </div>
 
       <div class="grid-4">
@@ -1562,10 +1566,11 @@ tr.hidden-row { display: none; }
           <p class="small muted">Links <code>~/.local/bin/swarm</code> → <code>&lt;repo&gt;/swarm/bin/swarm</code> and warns if <code>~/.local/bin</code> isn't yet on your <code>PATH</code>.</p>
         </div>
         <div class="card">
-          <div class="card-title"><span class="mono small">6 Skills</span><span class="badge badge-accent">12 links</span></div>
-          <p class="small muted">Links <code>host-setup</code>, <code>rex-autorestart</code>, <code>research-init</code>, <code>research</code>, <code>swarm</code>, and <code>swarm-coord</code> into both <code>~/.agents/skills/</code> and <code>~/.claude/skills/</code> (<strong>15 symlinks total</strong>).</p>
+          <div class="card-title"><span class="mono small">Bundled + Ext Skills</span><span class="badge badge-accent">12 + ext</span></div>
+          <p class="small muted">Links all 6 bundled skills (12 links, <strong>15 local symlinks total</strong>) plus external repos from <code>skills/external.json</code> (<code>CCFA-Skills</code>, unless <code>--skip-external</code>) into both <code>~/.agents/skills/</code> and <code>~/.claude/skills/</code>.</p>
         </div>
       </div>
+      <p class="small muted" style="margin:10px 0 0;">External repos clone/pull into <code>${EXTERNAL_SKILLS_DIR:-${XDG_DATA_HOME:-~/.local/share}/dotfiles-external-skills}</code> from <code>${EXTERNAL_SKILLS_MANIFEST:-&lt;repo&gt;/skills/external.json}</code>. If a git clone/pull fails offline, <code>install-local.sh</code> warns on stderr and still completes all 15 local symlinks cleanly.</p>
 
       <h3>3. Activate <code>lab</code> in an existing repository (zero backfill)</h3>
       <div class="code-block">
@@ -1794,6 +1799,10 @@ Primary metrics: `gsm8k_acc` (exact-match, n=1319) and `math500_acc`. Frozen eva
 <pre><span class="t-cmd">ssh</span> <span class="t-flag">-L</span> 8765:localhost:8765 &lt;host&gt;
 <span class="t-dim"># Open http://localhost:8765 locally</span></pre>
             </div>
+          </div>
+
+          <div class="callout is-lab" id="lab-pdf-tip" style="margin:4px 0 16px;">
+            <strong>Live remote LaTeX PDF preview (<code>lab pdf</code>):</strong> Run <code>lab pdf paper.pdf</code> anywhere — standalone, no <code>lab init</code> required — to watch a single PDF with <code>%PDF-...%%EOF</code> validation (reload-safe during <code>pdflatex</code>/<code>latexmk</code> writes) and double-buffered SSE refresh. Inside a Rex session it automatically runs <code>rex forward open 8777</code> unless <code>--no-open</code> is passed (<code>--rex</code> forces it explicitly, or tunnel manually via <code>ssh -L 8777:localhost:8777 &lt;host&gt;</code>).
           </div>
 
           <h4>The 5 Zero-HTML File-Drop Conventions</h4>
@@ -2636,18 +2645,18 @@ Primary metrics: `gsm8k_acc` (exact-match, n=1319) and `math500_acc`. Frozen eva
     <!-- ==================== SECTION 5: COMPLETE LAB REFERENCE ==================== -->
     <section class="doc-section" id="lab-reference">
       <div class="section-kicker is-lab">Complete Reference</div>
-      <h2><code>lab</code> CLI Command Cheatsheet (All 13 Subcommands)</h2>
+      <h2><code>lab</code> CLI Command Cheatsheet (All 14 Subcommands)</h2>
       <p class="muted">
         Global flag on every command: <code>--root PATH</code> (overrides <code>RESEARCH_ROOT</code>). Environment variables: <code>RESEARCH_ROOT</code> (ledger path), <code>RESEARCH_ENV_FILE</code> (overrides <code>~/.config/research/env.json</code>), and <code>RESEARCH_CACHE_DIR</code> (overrides <code>/tmp/research-cache-&lt;uid&gt;</code>).
       </p>
 
       <div class="controls-bar">
         <div class="seg-group" id="cmd-cat-group" role="group" aria-label="Filter CLI commands by category">
-          <button class="seg-btn active" data-ccat="all">All (13)</button>
-          <button class="seg-btn" data-ccat="setup">Setup &amp; Env</button>
-          <button class="seg-btn" data-ccat="capture">Capture &amp; Log</button>
-          <button class="seg-btn" data-ccat="query">Inspect &amp; Query</button>
-          <button class="seg-btn" data-ccat="review">Review &amp; UI</button>
+          <button class="seg-btn active" data-ccat="all">All (14)</button>
+          <button class="seg-btn" data-ccat="setup">Setup &amp; Env (2)</button>
+          <button class="seg-btn" data-ccat="capture">Capture &amp; Log (4)</button>
+          <button class="seg-btn" data-ccat="query">Inspect &amp; Query (5)</button>
+          <button class="seg-btn" data-ccat="review">Review &amp; UI (3)</button>
         </div>
         <input type="search" class="filter-input" id="cmd-filter-input" placeholder="Filter commands or flags..." aria-label="Filter lab commands">
       </div>
@@ -2808,6 +2817,18 @@ Primary metrics: `gsm8k_acc` (exact-match, n=1319) and `math500_acc`. Frozen eva
           <code class="cmd-usage">lab ui [--host 127.0.0.1] [--port 8765] [--no-open]</code>
           <p class="cmd-desc">Launches the stdlib read-only HTTP viewer serving the single-file offline workbench (<code>research/ui/index.html</code>). Supports SSH port forwarding (<code>ssh -L 8765:localhost:8765 &lt;host&gt;</code>), path-traversal/symlink confinement, and HTTP byte-range <code>206</code> video streaming.</p>
         </div>
+
+        <div class="cmd-item" data-ccat="review" id="cmd-pdf">
+          <div class="cmd-top">
+            <span class="cmd-name">lab pdf</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="badge badge-rex">Review &amp; UI</span>
+              <button class="btn-copy-light" data-copy="lab pdf paper.pdf --port 8777">Copy</button>
+            </div>
+          </div>
+          <code class="cmd-usage">lab pdf &lt;file&gt; [--host 127.0.0.1] [--port 8777] [--no-open] [--rex]</code>
+          <p class="cmd-desc">Watches a single PDF file standalone (no <code>lab init</code> or git repo required) for live LaTeX viewing, validating <code>%PDF-...%%EOF</code> and caching last-known-good bytes over SSE (<code>/events</code>) so mid-compile <code>pdflatex</code>/<code>latexmk</code> writes never flash a broken PDF. Automatically runs <code>rex forward open &lt;port&gt;</code> inside a Rex session unless <code>--no-open</code> is passed (<code>--rex</code> forces it explicitly; or tunnel via <code>ssh -L 8777:localhost:8777 &lt;host&gt;</code>).</p>
+        </div>
       </div>
 
       <div class="code-block" style="margin-top:16px;">
@@ -2948,9 +2969,9 @@ Primary metrics: `gsm8k_acc` (exact-match, n=1319) and `math500_acc`. Frozen eva
     <!-- ==================== CROSS-AGENT SKILLS TABLE ==================== -->
     <section class="doc-section" id="skills">
       <div class="section-kicker">Cross-Agent Portability</div>
-      <h2>Installed Skills &amp; Copy-Paste Invocation Prompts (All 6 Skills)</h2>
+      <h2>Bundled &amp; External Skills + Minimal Global Agent Config</h2>
       <p class="muted">
-        <code>./scripts/install-local.sh</code> creates <strong>15 symlinks total</strong> — <code>~/.config/rex</code> (1), <code>~/.local/bin/lab</code> (1), <code>~/.local/bin/swarm</code> (1), and all <strong>6 skills</strong> (<code>host-setup</code>, <code>rex-autorestart</code>, <code>research-init</code>, <code>research</code>, <code>swarm</code>, <code>swarm-coord</code>) into both <code>~/.agents/skills/&lt;skill&gt;</code> (Antigravity, Codex, Cursor, Grok Build, OpenCode, Pi) and <code>~/.claude/skills/&lt;skill&gt;</code> (Claude Code, Cursor, Grok Build) (12).
+        <code>./scripts/install-local.sh</code> creates <strong>15 local symlinks</strong> — <code>~/.config/rex</code> (1), <code>~/.local/bin/lab</code> (1), <code>~/.local/bin/swarm</code> (1), and all <strong>6 bundled skills</strong> (<code>host-setup</code>, <code>rex-autorestart</code>, <code>research-init</code>, <code>research</code>, <code>swarm</code>, <code>swarm-coord</code>) into both <code>~/.agents/skills/&lt;skill&gt;</code> (Antigravity, Codex, Cursor, Grok Build, OpenCode, Pi) and <code>~/.claude/skills/&lt;skill&gt;</code> (Claude Code, Cursor, Grok Build) (12) — and syncs external skill repos declared in <code>skills/external.json</code> (including <code>CCFA-Skills</code>) unless <code>--skip-external</code> is passed.
       </p>
 
       <div class="table-wrap">
@@ -2966,12 +2987,12 @@ Primary metrics: `gsm8k_acc` (exact-match, n=1319) and `math500_acc`. Frozen eva
           <tbody>
             <tr>
               <td><span class="badge badge-accent mono">host-setup</span></td>
-              <td class="small"><code>skills/host-setup/SKILL.md</code><br><span class="faint">→ <code>~/.agents/skills/host-setup</code><br>→ <code>~/.claude/skills/host-setup</code></span></td>
-              <td class="small"><strong>Start here</strong> to onboard any new local machine or remote <code>ssh &lt;host&gt;</code> end-to-end across all 3 layers: read-only discovery, concise Q&amp;A only for missing knowledge (layers, NFS <code>ConditionHost=</code>, cluster skills, <code>cost_gate</code>, off-NFS <code>--output-dir</code>), rootless Rex + <code>lab</code> + <code>swarm</code> + 6-skill deploy, then delegates to <code>rex-autorestart</code> &amp; <code>research-init</code>.</td>
+              <td class="small"><code>skills/host-setup/SKILL.md</code><br><span class="faint">Entrypoint: <code>AGENTS.md</code><br>→ <code>~/.agents/skills/host-setup</code><br>→ <code>~/.claude/skills/host-setup</code></span></td>
+              <td class="small"><strong>Start here</strong> to onboard any new local machine or remote <code>ssh &lt;host&gt;</code> end-to-end across all 3 layers: read-only discovery, concise Q&amp;A only for missing knowledge (layers &amp; external skills, NFS <code>ConditionHost=</code>, cluster skills, <code>cost_gate</code>, off-NFS <code>--output-dir</code>), rootless Rex + <code>lab</code> + <code>swarm</code> + bundled &amp; <code>skills/external.json</code> deploy, optional global agent note, then delegates to <code>rex-autorestart</code> &amp; <code>research-init</code>.</td>
               <td>
                 <div style="display:flex;flex-direction:column;gap:6px;">
-                  <code class="small">Use the host-setup skill to onboard ssh &lt;your-host&gt; with Rex, the lab research CLI, the swarm multi-backend CLI, all 6 cross-agent skills, and host environment bindings. Discover everything you can read-only first and ask me concisely only for missing details.</code>
-                  <div><button class="btn-copy-light" data-copy="Use the host-setup skill to onboard ssh <your-host> with Rex, the lab research CLI, the swarm multi-backend CLI, all 6 cross-agent skills, and host environment bindings. Discover everything you can read-only first and ask me concisely only for missing details.">Copy Prompt</button></div>
+                  <code class="small">Set up this machine from https://github.com/peelstnac/dotfiles following AGENTS.md and skills/host-setup/SKILL.md. Discover everything you can read-only first, then ask me concisely only for missing details before making changes.</code>
+                  <div><button class="btn-copy-light" data-copy="Set up this machine from https://github.com/peelstnac/dotfiles following AGENTS.md and skills/host-setup/SKILL.md. Discover everything you can read-only first, then ask me concisely only for missing details before making changes.">Copy Prompt</button></div>
                 </div>
               </td>
             </tr>
@@ -3032,6 +3053,39 @@ Primary metrics: `gsm8k_acc` (exact-match, n=1319) and `math500_acc`. Frozen eva
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card card-lab" id="external-skills">
+          <div class="card-title">
+            <span>External Bundled Skills (<code>skills/external.json</code>)</span>
+            <span class="badge badge-lab mono">auto-synced</span>
+          </div>
+          <p class="small muted">
+            <a href="https://github.com/mikubaka88/CCFA-Skills" target="_blank" rel="noopener noreferrer"><strong><code>CCFA-Skills</code></strong></a> (<code>https://github.com/mikubaka88/CCFA-Skills.git</code>) — CCF-A academic paper research, experiment, review, and writing skill family (specialist skills + <code>ccf-common</code>/<code>ccf-humanization</code> preflights).
+          </p>
+          <ul>
+            <li><strong>Installed automatically alongside the 6 bundled skills:</strong> <code>./scripts/install-local.sh</code> clones/updates into <code>${XDG_DATA_HOME:-~/.local/share}/dotfiles-external-skills/ccfa-skills</code> and symlinks every directory containing <code>SKILL.md</code> into both <code>~/.agents/skills/</code> and <code>~/.claude/skills/</code> so sibling relative links (e.g. <code>../ccf-common/...</code>) resolve cleanly.</li>
+            <li><strong>Offline-safe:</strong> pass <code>./scripts/install-local.sh --skip-external</code> on air-gapped hosts (or let unreachable clones warn gracefully while still installing all 15 local symlinks).</li>
+          </ul>
+        </div>
+
+        <div class="card card-accent" id="global-agent-config">
+          <div class="card-title">
+            <span>Minimal Global Agent Config</span>
+            <span class="badge badge-accent mono">non-destructive</span>
+          </div>
+          <p class="small muted">
+            During onboarding (<code>host-setup</code> Step 4), optionally append a 1-line note in whatever global instructions file your coding agent CLI uses (e.g., global <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>, Cursor rules, etc.) — appending cleanly without overwriting existing content so non-research repos stay unaffected and other skills stay passive until needed:
+          </p>
+          <div class="prompt-card" style="margin-top:10px;">
+            <div class="prompt-head">
+              <span class="small">Global research note (append to your CLI's global config)</span>
+              <button class="btn-copy-light" data-copy="When conducting research, use lab (the research skill) and the installed CCF-A skills (ccf-*).">Copy Note</button>
+            </div>
+            <pre class="prompt-body">When conducting research, use lab (the research skill) and the installed CCF-A skills (ccf-*).</pre>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -3669,21 +3723,68 @@ Primary metrics: `gsm8k_acc` (exact-match, n=1319) and `math500_acc`. Frozen eva
         resetRexFilter: true
       });
     });
-    // All 6 Cross-Agent Skills
+    // All 6 Cross-Agent Skills + Onboarding, External Skills & Global Agent Config
     [
-      { name: "host-setup", desc: "Unified 1-prompt host onboarding (local or ssh <host>): read-only probe, rootless Rex + lab + swarm + 6 skills deploy (15 symlinks), NFS/cost_gate Q&A, env.json & verification" },
-      { name: "rex-autorestart", desc: "Host boot persistence & agent_keeper.lua setup (systemd+linger, NFS ConditionHost, cron, launchd)" },
-      { name: "research-init", desc: "Discover host compute/storage/telemetry, bind ~/.config/research/env.json, init lab & charter" },
-      { name: "research", desc: "Principle-driven lab workflow, lab brief, brownfield stubs, and zero-HTML file-drop conventions" },
-      { name: "swarm", desc: "3-tier swarm delegation behind report.md context firewall (Main -> Orchestrator -> mixed-backend Workers)" },
-      { name: "swarm-coord", desc: "2-tier direct swarm coordination (Main IS Coordinator -> parallel --write workers & independent verifier)" }
+      { name: "host-setup", desc: "Unified 1-prompt host onboarding (AGENTS.md + local or ssh <host>): read-only probe, rootless Rex + lab + swarm + 6 bundled skills + skills/external.json (CCFA-Skills) + global note, env.json & verification", targetId: "skills" },
+      { name: "rex-autorestart", desc: "Host boot persistence & agent_keeper.lua setup (systemd+linger, NFS ConditionHost, cron, launchd)", targetId: "skills" },
+      { name: "research-init", desc: "Discover host compute/storage/telemetry, bind ~/.config/research/env.json, init lab & charter", targetId: "skills" },
+      { name: "research", desc: "Principle-driven lab workflow, lab brief, brownfield stubs, and zero-HTML file-drop conventions", targetId: "skills" },
+      { name: "swarm", desc: "3-tier swarm delegation behind report.md context firewall (Main -> Orchestrator -> mixed-backend Workers)", targetId: "skills" },
+      { name: "swarm-coord", desc: "2-tier direct swarm coordination (Main IS Coordinator -> parallel --write workers & independent verifier)", targetId: "skills" }
     ].forEach(function (sk) {
       searchIndex.push({
         title: sk.name + " skill",
         kind: "Skill",
         desc: sk.desc,
         haystack: (sk.name + " " + sk.desc + " skill 15 symlinks").toLowerCase(),
-        targetId: "skills"
+        targetId: sk.targetId
+      });
+    });
+    [
+      {
+        title: "1-Prompt GitHub Onboarding (AGENTS.md)",
+        kind: "Quickstart",
+        desc: "Link https://github.com/peelstnac/dotfiles to any coding agent to run host-setup, install-local.sh, skills/external.json & global note",
+        haystack: "agents.md github link onboarding 1-prompt peelstnac/dotfiles host-setup quickstart clone set up this machine",
+        targetId: "github-onboarding"
+      },
+      {
+        title: "./scripts/install-local.sh (--dry-run / --skip-external)",
+        kind: "Install",
+        desc: "Creates 15 local symlinks + syncs skills/external.json (CCFA-Skills); pass --skip-external on air-gapped/offline hosts",
+        haystack: "install-local.sh --skip-external --dry-run air-gapped offline 15 symlinks external_skills_manifest external_skills_dir external skills",
+        targetId: "local-install"
+      },
+      {
+        title: "External Bundled Skills: CCFA-Skills (skills/external.json)",
+        kind: "Skill",
+        desc: "Auto-synced CCF-A academic paper/research skill family from https://github.com/mikubaka88/CCFA-Skills into ~/.agents/skills/ & ~/.claude/skills/",
+        haystack: "ccfa-skills skills/external.json external.json ccf-common ccf-humanization ccf-paper-writer ccf-* external bundled skills dotfiles-external-skills external_skills_manifest external_skills_dir mikubaka88 paper writing",
+        targetId: "external-skills"
+      },
+      {
+        title: "Minimal Global Agent Config (1-line research note)",
+        kind: "Config",
+        desc: "Non-destructive 1-line note for your CLI's global config (AGENTS.md, CLAUDE.md, GEMINI.md, Cursor rules) to use lab and ccf-* skills",
+        haystack: "minimal global agent config note agents.md claude.md gemini.md cursor rules grok.md non-destructive research skill lab ccf-* ccfa-skills",
+        targetId: "global-agent-config"
+      },
+      {
+        title: "Live LaTeX PDF Watcher (lab pdf — port 8777)",
+        kind: "Concept",
+        desc: "Standalone reload-safe PDF preview over SSE; auto-runs rex forward open 8777 inside Rex (or ssh -L 8777:localhost:8777)",
+        haystack: "lab pdf latex pdflatex latexmk pdf_watch live preview watcher 8777 rex forward open --rex --no-open ssh tunnel sse standalone",
+        targetId: "cmd-pdf",
+        resetCmdFilter: true
+      }
+    ].forEach(function (entry) {
+      searchIndex.push({
+        title: entry.title,
+        kind: entry.kind,
+        desc: entry.desc,
+        haystack: entry.haystack.toLowerCase(),
+        targetId: entry.targetId,
+        resetCmdFilter: Boolean(entry.resetCmdFilter)
       });
     });
   }

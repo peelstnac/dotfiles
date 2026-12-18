@@ -1977,6 +1977,10 @@ table.data-table.compact td {
             <li><strong>HTTP byte-range streaming:</strong> <code>_parse_byte_range()</code> parses <code>Range: bytes=start-end</code> and suffix <code>bytes=-N</code> headers, replying with <code>206 Partial Content</code>, <code>Accept-Ranges: bytes</code>, and <code>Content-Range</code> (or <code>416</code> on out-of-bounds ranges) so training videos scrub smoothly over SSH tunnels without re-downloading entire files.</li>
           </ul>
         </div>
+
+        <p>
+          <strong>Standalone Live PDF Observer (<code>lab pdf &lt;file.pdf&gt;</code>, <code>research/pdf_watch.py</code>):</strong> The exact same read-only stdlib <code>ThreadingHTTPServer</code> observer pattern powers standalone live LaTeX PDF previews (no <code>lab init</code> required, strict <code>GET</code>/<code>HEAD</code>-only single-file surface on default port <code>8777</code>). On every poll it validates <code>%PDF-...%%EOF</code> and serves last-known-good bytes while pushing updates over SSE (<code>/events</code>), so mid-compile <code>pdflatex</code>/<code>latexmk</code> writes never flash a broken PDF over <code>rex forward open</code> (auto-invoked inside Rex unless <code>--no-open</code>) or <code>ssh -L 8777:localhost:8777 &lt;host&gt;</code>.
+        </p>
       </div>
     </section>
 

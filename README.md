@@ -5,8 +5,25 @@ Portable agent-terminal, scientific research, and multi-agent swarm infrastructu
 - **Rex (`rex/`)** — modular [Rex](https://www.superlogical.com/rex) terminal configuration, same-CLI pane splits, live coding-agent recovery daemon, and cross-agent host boot persistence skill (`rex-autorestart`).
 - **Research Lab (`research/`)** — zero-dependency Python (3.9–3.15 stdlib) experiment ledger, 0-context orientation & review packet generator, Excel-style pivot/SQL query engine, and 100% offline web workbench (`lab` CLI + `research` and `research-init` cross-agent skills).
 - **Multi-CLI Swarm (`swarm/`)** — zero-dependency Python (3.9–3.15 stdlib) multi-agent coordinator supporting mixed Cursor, Claude, Codex, and Agy backends, git worktree auto-snapshotting, an append-only `@mention` cursor board, and both 3-tier (context-firewall orchestrator) and 2-tier (direct coordinator) workflows (`swarm` CLI + `swarm` and `swarm-coord` cross-agent skills).
-- **Unified Host Onboarding (`skills/host-setup/`)** — single cross-agent skill (`host-setup`) to onboard any new local machine or remote `ssh <host>` end-to-end (Rex + `lab` + `swarm` + all 6 skills + `env.json`) with read-only discovery, rootless deploy, and concise Q&A only for missing knowledge.
+- **1-Prompt GitHub Onboarding & Bundled + External Skills (`AGENTS.md`, `skills/host-setup/`, `skills/external.json`)** — link `https://github.com/peelstnac/dotfiles` to any coding agent to onboard any local machine or remote `ssh <host>` end-to-end (Rex + `lab` + `swarm` + 6 bundled skills + external skill repos like [`CCFA-Skills`](https://github.com/mikubaka88/CCFA-Skills) + optional non-destructive minimal global agent config + `env.json`).
 - **Interactive Offline Docs (`docs/`)** — zero-CDN, single-file guides covering a 5-minute quickstart & CLI reference ([`docs/index.html`](docs/index.html)) and a first-principles architectural deep dive into `lab` & `swarm` internals ([`docs/primitives.html`](docs/primitives.html)).
+
+## Quickstart: 1-Prompt GitHub Onboarding
+
+To onboard **any** brand-new local macOS/Linux machine or remote `ssh <host>` in one shot — without hardcoding cluster infrastructure — just link this repository to any coding agent (it reads [`AGENTS.md`](AGENTS.md) and [`skills/host-setup/SKILL.md`](skills/host-setup/SKILL.md)):
+
+```text
+Set up this machine from https://github.com/peelstnac/dotfiles following AGENTS.md and skills/host-setup/SKILL.md. Discover everything you can read-only first, then ask me concisely only for missing details before making changes.
+```
+
+*(Replace `this machine` with `ssh <your-host>` to onboard a remote host. If `host-setup` is already installed locally, you can also invoke it directly: `Use the host-setup skill to onboard ssh <your-host> with Rex, the lab research CLI, the swarm multi-backend CLI, all 6 cross-agent skills, and host environment bindings. Discover everything you can read-only first and ask me concisely only for missing details.`)*
+
+What onboarding automates:
+1. **Read-only discovery**: probes OS/arch, Python 3 (3.9+ stdlib) & Git, NFS/shared `$HOME` and scratch mounts, init/linger capabilities, installed Rex/`lab`/`swarm` CLIs and available `swarm` backends (`cursor` via `cursor-agent`/`agent`, `claude`, `codex`, `agy`), existing `~/.agents/skills/` & `~/.claude/skills/`, repo docs (`CLUSTER.md`, `AGENTS.md`, `README.md`), and local compute/storage/telemetry tools.
+2. **One concise batch of questions**: asks ONLY for missing knowledge (layers & external skills to enable; clone path if ambiguous; whether to append the brief global research note; NFS `ConditionHost=`; unmapped capabilities/`cost_gate`/off-NFS `--output-dir` storage; optional `lab init`).
+3. **Rootless deploy**: clones this repo if needed and runs `./scripts/install-local.sh` locally (15 local symlinks + external skill repos from `skills/external.json` including `CCFA-Skills`, or pass `--skip-external` offline), or streams `research/`, `swarm/`, and all 6 bundled skills over `COPYFILE_DISABLE=1 tar --no-xattrs | ssh <host>` into `~/.local/share/research-lab/` with safe symlinks (zero `pip install` needed).
+4. **Minimal global agent note (optional, non-destructive)**: appends a 1-line research note to whichever global instructions file your coding agent CLI uses (e.g. global `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, Cursor rules, etc.) without overwriting existing content.
+5. **Delegates cleanly & verifies**: follows `rex-autorestart` and `research-init` for host persistence and `env.json` binding, then verifies `lab --help`, `lab env show`, `swarm --help`, bundled & external skill symlinks, `rex config check`, and clean `git status`.
 
 Supported coding agent CLIs:
 - **Antigravity** (`agy`)
@@ -19,6 +36,7 @@ Supported coding agent CLIs:
 
 ```text
 .
+├── AGENTS.md                       # Concise repo-root agent entrypoint for 1-prompt GitHub onboarding
 ├── rex/
 │   ├── init.lua                    # Modular Rex config entrypoint
 │   ├── agents.lua                  # Shared coding-agent catalog, process/status detection, CWD resolver
@@ -33,6 +51,7 @@ Supported coding agent CLIs:
 │   ├── query.py                    # Filtering, Excel-style pivots (`mean_std`, `--delta-vs`), MD/CSV/LaTeX/JSON
 │   ├── cli.py                      # `lab` subcommand parser and dispatcher
 │   ├── server.py                   # Read-only stdlib HTTP server for `lab ui`
+│   ├── pdf_watch.py                # Standalone LaTeX-safe live PDF watcher for `lab pdf`
 │   ├── ui/
 │   │   └── index.html              # Single-file 100% offline workbench (zero CDN, zero build step)
 │   └── tests/                      # Stdlib unittest suite
@@ -53,6 +72,7 @@ Supported coding agent CLIs:
 │   │       └── index.html          # Single-file 100% offline live Swarm Board SPA (zero CDN, zero build step)
 │   └── tests/                      # Stdlib unittest suite
 ├── skills/
+│   ├── external.json               # Declarative external skill repo manifest (e.g., CCFA-Skills)
 │   ├── host-setup/
 │   │   └── SKILL.md                # Unified 1-prompt host onboarding skill (local machine or ssh <host>)
 │   ├── rex-autorestart/
@@ -69,38 +89,30 @@ Supported coding agent CLIs:
 │   ├── index.html                  # 5-minute interactive mastery guide & CLI reference (100% offline)
 │   └── primitives.html             # First-principles deep dive into `lab` & `swarm` internals (100% offline)
 └── scripts/
-    └── install-local.sh            # Portable macOS/Linux installer (15 symlinks: Rex, ~/.local/bin/{lab,swarm}, 6 skills)
+    └── install-local.sh            # Portable macOS/Linux installer (15 local symlinks + external skills sync)
 ```
-
-## Quickstart: 1-Prompt Host Onboarding (`host-setup`)
-
-To onboard **any** brand-new local macOS/Linux machine or remote `ssh <host>` in one shot — without hardcoding cluster infrastructure — invoke the [`host-setup`](skills/host-setup/SKILL.md) skill from any supported coding agent:
-
-```text
-Use the host-setup skill to onboard ssh <your-host> with Rex, the lab research CLI, the swarm multi-backend CLI, all 6 cross-agent skills, and host environment bindings. Discover everything you can read-only first and ask me concisely only for missing details.
-```
-
-*(Replace `ssh <your-host>` with `this local machine` to onboard the machine you are already on.)*
-
-What `host-setup` does automatically:
-1. **Read-only discovery**: probes OS/arch, Python 3 (3.9+ stdlib) & Git, NFS/shared `$HOME` and scratch mounts, init/linger capabilities, installed Rex/`lab`/`swarm` CLIs and available `swarm` backends (`cursor` via `cursor-agent`/`agent`, `claude`, `codex`, `agy`), existing `~/.agents/skills/` & `~/.claude/skills/`, repo docs (`CLUSTER.md`, `AGENTS.md`, `README.md`), and local compute/storage/telemetry tools.
-2. **One concise batch of questions**: asks ONLY for missing knowledge (layers to enable: Rex, `lab`, and `swarm` — default all three; NFS `ConditionHost=`; unmapped capabilities/`cost_gate`; off-NFS `--output-dir` storage; optional `lab init`).
-3. **Rootless deploy**: runs `./scripts/install-local.sh` locally (15 symlinks), or streams `research/`, `swarm/`, and all 6 skills over `COPYFILE_DISABLE=1 tar --no-xattrs | ssh <host>` into `~/.local/share/research-lab/` with safe symlinks (`~/.local/bin/lab`, `~/.local/bin/swarm`, and 12 skill symlinks — zero `pip install` needed).
-4. **Delegates cleanly & verifies**: follows `rex-autorestart` and `research-init` for host persistence and `env.json` binding, then verifies `lab --help`, `lab env show`, `swarm --help`, all 12 skill symlinks, `rex config check`, and clean `git status`.
 
 ## Local Install
 
-Symlinks `${XDG_CONFIG_HOME:-$HOME/.config}/rex`, `~/.local/bin/lab`, `~/.local/bin/swarm`, and all six cross-agent skills (`host-setup`, `rex-autorestart`, `research-init`, `research`, `swarm`, `swarm-coord`) into both `~/.agents/skills/` and `~/.claude/skills/` (**15 symlinks total**), backs up any pre-existing non-matching paths safely, checks `~/.local/bin` on `PATH`, and validates/reloads a running local Rex server:
+Symlinks `${XDG_CONFIG_HOME:-$HOME/.config}/rex`, `~/.local/bin/lab`, `~/.local/bin/swarm`, and all six bundled cross-agent skills (`host-setup`, `rex-autorestart`, `research-init`, `research`, `swarm`, `swarm-coord`) into both `~/.agents/skills/` and `~/.claude/skills/` (**15 local symlinks total**), syncs external skill repos listed in [`skills/external.json`](skills/external.json) (including [`CCFA-Skills`](https://github.com/mikubaka88/CCFA-Skills)) into `${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles-external-skills/<name>` and symlinks all skill directories containing `SKILL.md` into both skill dirs, backs up any pre-existing non-matching paths safely, checks `~/.local/bin` on `PATH`, and validates/reloads a running local Rex server:
 
 ```sh
 ./scripts/install-local.sh
 ```
 
-Preview without modifying files:
+Preview without modifying files or cloning/updating external repos:
 
 ```sh
 ./scripts/install-local.sh --dry-run
 ```
+
+Skip external skill repo syncing (useful on air-gapped or offline hosts):
+
+```sh
+./scripts/install-local.sh --skip-external
+```
+
+*(Optional env overrides: `EXTERNAL_SKILLS_MANIFEST` defaults to `<repo>/skills/external.json`; `EXTERNAL_SKILLS_DIR` defaults to `${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles-external-skills`. If an external git clone/pull fails offline, `install-local.sh` logs a warning and still completes all 15 local symlinks cleanly.)*
 
 Skill discovery directories populated by `install-local.sh`:
 - `~/.agents/skills/<skill>` — discovered by **Antigravity**, **Codex**, **Cursor**, **Grok Build**, OpenCode, and Pi
@@ -110,12 +122,26 @@ Skill discovery directories populated by `install-local.sh`:
 
 | Skill | File | When to use |
 | --- | --- | --- |
-| **`host-setup`** | [`skills/host-setup/SKILL.md`](skills/host-setup/SKILL.md) | **Start here** to onboard any new local machine or remote `ssh <host>` end-to-end (Rex + `lab` + `swarm` + all 6 skills + `env.json`). |
+| **`host-setup`** | [`skills/host-setup/SKILL.md`](skills/host-setup/SKILL.md) | **Start here** to onboard any new local machine or remote `ssh <host>` end-to-end (Rex + `lab` + `swarm` + 6 bundled skills + `skills/external.json` + optional minimal global agent config + `env.json`). |
 | **`rex-autorestart`** | [`skills/rex-autorestart/SKILL.md`](skills/rex-autorestart/SKILL.md) | Set up or verify Rex boot persistence (`systemd --user` + linger, `cron @reboot`, or macOS `launchd`) and `agent_keeper.lua` recovery on a single host. |
 | **`research-init`** | [`skills/research-init/SKILL.md`](skills/research-init/SKILL.md) | Bind `~/.config/research/env.json` (`compute`/`storage`/`telemetry` + `cost_gate`) and optionally run `lab init` + draft `charter.md` in a repo. |
 | **`research`** | [`skills/research/SKILL.md`](skills/research/SKILL.md) | Daily experiment workflow: `lab brief` 0-context startup, the 4 principles, CLI cheat sheet, and zero-HTML file-drop conventions. |
 | **`swarm`** | [`skills/swarm/SKILL.md`](skills/swarm/SKILL.md) | 3-tier swarm delegation: offload complex multi-part work to a disposable orchestrator behind the `report.md` context firewall. |
 | **`swarm-coord`** | [`skills/swarm-coord/SKILL.md`](skills/swarm-coord/SKILL.md) | 2-tier direct swarm coordination: act as coordinator from the current Main session across parallel multi-CLI workers. |
+
+### External Bundled Skills (`skills/external.json`)
+
+[`skills/external.json`](skills/external.json) declares external skill repositories installed automatically alongside the 6 bundled skills by `./scripts/install-local.sh`:
+
+- **[`CCFA-Skills`](https://github.com/mikubaka88/CCFA-Skills)** (`https://github.com/mikubaka88/CCFA-Skills.git`) — CCF-A academic paper research, experiment, review, and writing skill family (specialist skills + `ccf-common`/`ccf-humanization` preflights). Every skill directory containing `SKILL.md` is symlinked alongside its sibling directories into both `~/.agents/skills/` and `~/.claude/skills/` so relative `../ccf-common/...` references resolve cleanly.
+
+### Minimal Global Agent Note (Optional, Non-Destructive)
+
+During onboarding, [`skills/host-setup/SKILL.md`](skills/host-setup/SKILL.md) (Step 4) optionally appends a brief note in whatever global instructions file your coding agent CLI uses (e.g., global `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, Cursor rules, etc.) without overwriting existing content:
+
+```text
+When conducting research, use lab (the research skill) and the installed CCF-A skills (ccf-*).
+```
 
 ## Interactive Offline Docs (`docs/`)
 
@@ -145,10 +171,11 @@ Two 100% self-contained, zero-CDN HTML pages live under `docs/` (open directly i
    - Maintains an auto-rebuilt SQLite cache on local non-NFS storage (`${RESEARCH_CACHE_DIR:-/tmp/research-cache-<uid>}/`), exposing flattened params/metrics/live keys directly as SQL columns in `runs` for `lab sql`.
    - `lab table` supports flat filtering/sorting and Excel-style pivots (`--rows`, `--cols`, `--val metric:mean_std`, `--delta-vs k=v`) with automatic uneven-seed warnings, default exclusion of `invalidated` runs, and `md`/`csv`/`latex`/`json` export.
 
-4. **100% Offline Zero-HTML Workbench (`server.py`, `ui/index.html`)**
+4. **100% Offline Zero-HTML Workbench & Live PDF Watcher (`server.py`, `ui/index.html`, `pdf_watch.py`)**
    - Read-only stdlib HTTP server + single-file HTML/CSS/vanilla-JS UI with zero external CDNs or build steps — works directly over `ssh -L 8765:localhost:8765 <host>`.
    - Provides By Date, By Topic/Thread, Registry & Interactive Pivot Builder (with 2-run side-by-side diff), Lineage Tree, and Context & Worktrees views.
    - Auto-renders conventional files dropped inside `experiments/<ID>/` so neither humans nor agents write custom HTML dashboards: `metrics.json`, `table.csv`, `curves.jsonl`, `samples.jsonl`, and `artifacts/*` (+ optional `artifacts/grid.json`).
+   - **Live remote LaTeX PDF viewing (`lab pdf`):** `lab pdf paper.pdf` watches a single PDF standalone (no `lab init` needed) with `%PDF-...%%EOF` validation so mid-compile `pdflatex`/`latexmk` writes never flash a broken PDF, automatically invoking `rex forward open 8777` inside a Rex session unless `--no-open` is passed (`--rex` forces it explicitly, or tunnel via `ssh -L 8777:localhost:8777 <host>`).
 
 ## The 4 Timeless Principles
 
@@ -207,10 +234,11 @@ Global option: `--root PATH` (or `RESEARCH_ROOT` env var). Override host env fil
 | `lab sql "<SQL>" [--format md\|csv\|latex\|json]` | Read-only SQL over the local SQLite cache (`runs`, `experiments`, `kv`) |
 | `lab review-context <id>` | Generate a cold-start review packet (charter, decisions, lineage, diff) |
 | `lab ui [--host 127.0.0.1] [--port 8765] [--no-open]` | Serve the 100% offline read-only web workbench |
+| `lab pdf <file> [--host 127.0.0.1] [--port 8777] [--no-open] [--rex]` | Watch a single PDF with LaTeX-safe live reload over SSE (standalone, no `lab init`); auto-runs `rex forward open <port>` inside Rex unless `--no-open` (`--rex` forces it) |
 
 ## Cross-Agent Research Skills (`host-setup`, `research-init`, `research`)
 
-- **`host-setup`** ([`skills/host-setup/SKILL.md`](skills/host-setup/SKILL.md)): unified 1-prompt onboarding skill for any new local host or remote `ssh <host>` (deploys Rex, `lab`, `swarm`, and all 6 skills rootlessly, then delegates to `rex-autorestart` and `research-init`).
+- **`host-setup`** ([`skills/host-setup/SKILL.md`](skills/host-setup/SKILL.md)): unified 1-prompt onboarding skill for any new local host or remote `ssh <host>` (deploys Rex, `lab`, `swarm`, 6 bundled skills, and external skill repos in `skills/external.json` rootlessly, optionally appends the minimal global agent config snippet, then delegates to `rex-autorestart` and `research-init`).
 - **`research-init`** ([`skills/research-init/SKILL.md`](skills/research-init/SKILL.md)): non-destructive bootstrap runbook that discovers existing host skills/docs and compute/storage/telemetry tools, binds `~/.config/research/env.json` (`DRAFT` -> user-confirmed `LOCKED` with `cost_gate`), and optionally initializes `lab` and drafts `charter.md`.
 - **`research`** ([`skills/research/SKILL.md`](skills/research/SKILL.md)): concise principle-driven workflow, `lab brief` 0-context startup, CLI cheat sheet, and zero-HTML file-drop conventions.
 
